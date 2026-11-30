@@ -1991,7 +1991,9 @@ export function Simulate() {
   const qualifyingViewIndex = Math.min(currentQualifying?.viewIndex??currentQualifying?.sessionIndex??0,(currentQualifying?.sessions.length||1)-1);
   const qualifyingSession = currentQualifying?.sessions[qualifyingViewIndex] || null;
   const qualifyingSessionIsCurrent = Boolean(currentQualifying&&qualifyingViewIndex===currentQualifying.sessionIndex);
-  const qualifyingElapsed = currentQualifying&&qualifyingSessionIsCurrent?currentQualifying.elapsed:qualifyingSession?.duration||0;
+  const qualifyingElapsed = currentQualifying&&qualifyingSessionIsCurrent
+    ? currentQualifying.elapsed
+    : qualifyingSession?.completionDuration ?? qualifyingSession?.duration ?? 0;
   const qualifyingEvents = qualifyingSession?.timeline.filter(event => event.t <= qualifyingElapsed) || [];
   const currentPractice = practiceSimulation?.phase === phase ? practiceSimulation : null;
   const practiceInProgress = Boolean(practiceSimulation && practiceSimulation.elapsed < practiceSimulation.duration);
@@ -2216,8 +2218,9 @@ export function Simulate() {
     const timer = window.setInterval(() => setQualifyingSimulation(current => {
       if (!current?.playing) return current;
       const session = current.sessions[current.sessionIndex];
-      const elapsed = Math.min(session.duration,current.elapsed+current.speed*0.1);
-      return {...current,elapsed,playing:elapsed<session.duration};
+      const completionDuration = session.completionDuration ?? session.duration;
+      const elapsed = Math.min(completionDuration,current.elapsed+current.speed*0.1);
+      return {...current,elapsed,playing:elapsed<completionDuration};
     }),100);
     return () => window.clearInterval(timer);
   }, [qualifyingSimulation?.playing,qualifyingSimulation?.sessionIndex,qualifyingSimulation?.speed,qualifyingSimulation?.sessions]);
@@ -2600,7 +2603,7 @@ export function Simulate() {
           {currentQualifying&&qualifyingSession&&<section className="qualifying-live" aria-label={`${qualifyingSession.session} live timing`}>
             <div className="qualifying-session-tabs" role="tablist" aria-label="Qualifying sessions">
              {currentQualifying.sessions.map((session,index)=>{
-               const sessionComplete = index < currentQualifying.sessionIndex || index === currentQualifying.sessionIndex && qualifyingSessionIsCurrent && qualifyingElapsed >= session.duration;
+               const sessionComplete = index < currentQualifying.sessionIndex || index === currentQualifying.sessionIndex && qualifyingSessionIsCurrent && qualifyingElapsed >= (session.completionDuration ?? session.duration);
                return <button type="button" role="tab" key={session.session}
                  aria-selected={qualifyingViewIndex===index} aria-label={`${session.session}${sessionComplete?' results complete':index===currentQualifying.sessionIndex?' in progress':' locked'}`}
                  className={`${qualifyingViewIndex===index?'active':''} ${sessionComplete?'completed':''}`}
@@ -2627,23 +2630,26 @@ export function Simulate() {
                   :qualifyingElapsed<red.t+red.addedSeconds?qualifyingSession.clockDuration-red.clock
                     :qualifyingSession.clockDuration-(qualifyingElapsed-red.addedSeconds);
               const redActive=Boolean(red&&qualifyingElapsed>=red.t&&qualifyingElapsed<red.t+red.addedSeconds);
-              const completed=qualifyingElapsed>=qualifyingSession.duration;
+              const flagShown=qualifyingElapsed>=qualifyingSession.duration;
+              const completed=qualifyingElapsed>=(qualifyingSession.completionDuration??qualifyingSession.duration);
               const dropStart=Math.max(0,qualifyingLiveRows.length-qualifyingSession.eliminated.length);
               const eliminatedIds=new Set(qualifyingSession.eliminated.map(row=>String(row.driver?.id)));
               return <>
-                <div className="qualifying-status">
-                  <div><span className="eyebrow">{qualifyingSession.session} · {qualifyingSession.fieldSize} CARS</span><strong className="qualifying-clock">{qualifyingClock(clockRemaining)}</strong></div>
-                  <span className={`qualifying-control ${redActive?'red':'green'}`}>{redActive?'RED FLAG':completed?'CHEQUERED FLAG':'LIVE TIMING'}</span>
-                  <span className="qualifying-weather">{qualifyingWeather?.wetness>=0.65?'WET':qualifyingWeather?.wetness>=0.3?'DAMP':'DRY'} TRACK</span>
-                </div>
-                <div className="qualifying-controls">
-                  {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,playing:!current.playing}))}>{currentQualifying.playing?'Pause':'Play'}</button>}
-                  <label>Speed<select value={qualifyingSpeed} onChange={event=>{const speed=Number(event.target.value);setQualifyingSpeed(speed);setQualifyingSimulation(current=>current?({...current,speed}):current)}}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
-                  {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,elapsed:qualifyingSession.duration,playing:false}))}>Skip to end</button>}
-                  {qualifyingSessionIsCurrent&&completed&&<button type="button" className="btn" onClick={continueQualifying}>{currentQualifying.sessionIndex<currentQualifying.sessions.length-1
-                    ?`Continue to ${currentQualifying.sessions[currentQualifying.sessionIndex+1].session} · ${Math.floor(currentQualifying.sessionBreakSeconds/60)} min break`
-                    :'Complete qualifying'}</button>}
-                  {qualifyingSessionIsCurrent&&!completed&&<button type="button" className="qualifying-skip" onClick={skipQualifying}>Skip simulation</button>}
+                <div className="session-control-card">
+                  <div className="qualifying-status">
+                    <div><span className="eyebrow">{PHASE_LABELS[phase]} · {qualifyingSession.session} · {qualifyingSession.fieldSize} CARS</span><strong className="qualifying-clock">{qualifyingClock(clockRemaining)}</strong></div>
+                    <span className={`qualifying-control ${redActive?'red':flagShown?'complete':'green'}`}>{redActive?'RED FLAG':flagShown?'CHEQUERED FLAG':'LIVE TIMING'}</span>
+                    <span className="qualifying-weather">{qualifyingWeather?.wetness>=0.65?'WET':qualifyingWeather?.wetness>=0.3?'DAMP':'DRY'} TRACK</span>
+                  </div>
+                  <div className="qualifying-controls">
+                    {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,playing:!current.playing}))}>{currentQualifying.playing?'Pause':'Play'}</button>}
+                    <label>Speed<select value={qualifyingSpeed} onChange={event=>{const speed=Number(event.target.value);setQualifyingSpeed(speed);setQualifyingSimulation(current=>current?({...current,speed}):current)}}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
+                    {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,elapsed:qualifyingSession.completionDuration??qualifyingSession.duration,playing:false}))}>Skip to end</button>}
+                    {qualifyingSessionIsCurrent&&completed&&<button type="button" className="btn" onClick={continueQualifying}>{currentQualifying.sessionIndex<currentQualifying.sessions.length-1
+                      ?`Continue to ${currentQualifying.sessions[currentQualifying.sessionIndex+1].session} · ${Math.floor(currentQualifying.sessionBreakSeconds/60)} min break`
+                      :'Complete qualifying'}</button>}
+                    {qualifyingSessionIsCurrent&&!completed&&<button type="button" className="qualifying-skip" onClick={skipQualifying}>Skip simulation</button>}
+                  </div>
                 </div>
                 <LiveTimingCards
                   rows={qualifyingLiveRows}
@@ -2662,15 +2668,17 @@ export function Simulate() {
           </section>}
           {isPractice && <>
             {currentPractice && <section className="qualifying-live practice-live" aria-label={`${PHASE_LABELS[phase]} live timing`}>
-              <div className="qualifying-status">
-                <div><span className="eyebrow">{PHASE_LABELS[phase]} · {practiceLiveRows.length} CARS</span><strong className="qualifying-clock">{qualifyingClock(currentPractice.duration - practiceElapsed)}</strong></div>
-                <span className={`qualifying-control ${practiceElapsed >= currentPractice.duration ? 'complete' : 'green'}`}>{practiceElapsed >= currentPractice.duration ? 'CHEQUERED FLAG' : 'LIVE TIMING'}</span>
-                <span className="qualifying-weather">{practiceWeather} TRACK</span>
-              </div>
-              <div className="qualifying-controls">
-                {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, playing: !current.playing }))}>{currentPractice.playing ? 'Pause' : 'Play'}</button>}
-                <label>Speed<select value={practiceSpeed} onChange={event => { const speed = Number(event.target.value); setPracticeSpeed(speed); setPracticeSimulation(current => current ? { ...current, speed } : current) }}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
-                {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, elapsed: current.duration, playing: false }))}>Skip to end</button>}
+              <div className="session-control-card">
+                <div className="qualifying-status">
+                  <div><span className="eyebrow">{PHASE_LABELS[phase]} · {practiceLiveRows.length} CARS</span><strong className="qualifying-clock">{qualifyingClock(currentPractice.duration - practiceElapsed)}</strong></div>
+                  <span className={`qualifying-control ${practiceElapsed >= currentPractice.duration ? 'complete' : 'green'}`}>{practiceElapsed >= currentPractice.duration ? 'CHEQUERED FLAG' : 'LIVE TIMING'}</span>
+                  <span className="qualifying-weather">{practiceWeather} TRACK</span>
+                </div>
+                <div className="qualifying-controls">
+                  {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, playing: !current.playing }))}>{currentPractice.playing ? 'Pause' : 'Play'}</button>}
+                  <label>Speed<select value={practiceSpeed} onChange={event => { const speed = Number(event.target.value); setPracticeSpeed(speed); setPracticeSimulation(current => current ? { ...current, speed } : current) }}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
+                  {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, elapsed: current.duration, playing: false }))}>Skip to end</button>}
+                </div>
               </div>
               <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice gridYear={selectedRace?.year} />
             </section>}
@@ -2707,17 +2715,19 @@ export function Simulate() {
             </div>
           </div>}
           {phaseResult && (phase === 'race' || phase === 'sprint') && raceState && <div className="race-live">
-            <div className="race-status">
-              <div><span className="eyebrow">{raceState.format === 'sprint' ? 'SPRINT' : 'GRAND PRIX'}</span><strong>LAP {raceState.lap} / {raceState.totalLaps}</strong></div>
-              <div className={`control-state ${raceState.raceControl === 'safety_car' ? 'yellow' : ''}`}>{raceState.raceControl === 'safety_car' ? 'SAFETY CAR' : 'GREEN FLAG'}</div>
-              <div><span className="eyebrow">TRACK</span><strong>{raceState.weather.wetness >= 0.65 ? 'WET' : raceState.weather.wetness >= 0.3 ? 'DAMP' : 'DRY'}</strong></div>
-            </div>
-            <div className="race-controls">
-              {!raceState.done && <button onClick={() => setIsRunning(value => !value)}>{isRunning ? 'Pause' : 'Resume'}</button>}
-              <button onClick={() => { setIsRunning(false); setRaceState(current => current && !current.done ? advanceRaceLap(current) : current) }} disabled={isRunning || raceState.done}>Advance one lap</button>
-              <label>Speed<select value={simulationSpeed} onChange={e => setSimulationSpeed(Number(e.target.value))}><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option><option value={10}>10×</option></select></label>
-              <button onClick={() => { const restartSource = phase === 'sprint' ? 'sprintQualifying' : phase === 'race' && selectedRace?.sprint_affects_grand_prix_grid ? 'sprint' : 'qualifying'; const restartEntries = results[restartSource]?.map((entry, index) => ({ ...entry, grid: restartSource === 'sprint' ? (entry.position || entry.pos || index + 1) : entry.grid })); if (!restartEntries?.length) return alert(`Complete ${PHASE_LABELS[restartSource] || restartSource} before restarting.`); setIsRunning(false); let restarted = createRaceState({ entries: applyDriverPerformanceBoosts(applyTeamPerformanceBoosts(restartEntries, performanceBoosts), driverPerformanceBoosts), race: selectedRace, format: phase === 'sprint' ? 'sprint' : 'race', strategies: strategyEnabled ? strategies : {}, setups: activeSetups, weather: weatherMode, laps: phase === 'sprint' ? Math.max(1, Math.round((Number(selectedRace.laps) || 57) * 0.32)) : Number(selectedRace.laps) || 57 }); Object.entries(raceTeamAdjustments).forEach(([teamId, adjustments]) => { restarted = setTeamRaceAdjustments(restarted, teamId, adjustments) }); Object.entries(raceDriverAdjustments).forEach(([driverId, adjustments]) => { restarted = setDriverRaceAdjustments(restarted, driverId, adjustments) }); setRaceState(restarted); setRaceViewTab('timing'); setIsRunning(true) }}>Restart race</button>
-              <button onClick={() => { setIsRunning(false); setRaceState(null); setRaceTeamAdjustments({}); setRaceDriverAdjustments({}); setExpandedTimingDrivers(new Set()); setSelectedDriverId(null); setPitFeedback(''); setResults(current => { const next = { ...current }; delete next[phase]; return next }) }}>Reset session</button>
+            <div className="session-control-card">
+              <div className="race-status">
+                <div><span className="eyebrow">{raceState.format === 'sprint' ? 'SPRINT' : 'GRAND PRIX'}</span><strong>LAP {raceState.lap} / {raceState.totalLaps}</strong></div>
+                <div className={`control-state ${raceState.done ? 'chequered' : raceState.raceControl === 'safety_car' ? 'yellow' : 'green'}`}>{raceState.done ? 'CHEQUERED FLAG' : raceState.raceControl === 'safety_car' ? 'SAFETY CAR' : 'GREEN FLAG'}</div>
+                <span className="qualifying-weather race-weather">{raceState.weather.wetness >= 0.65 ? 'WET' : raceState.weather.wetness >= 0.3 ? 'DAMP' : 'DRY'} TRACK</span>
+              </div>
+              <div className="race-controls">
+                {!raceState.done && <button onClick={() => setIsRunning(value => !value)}>{isRunning ? 'Pause' : 'Resume'}</button>}
+                <button onClick={() => { setIsRunning(false); setRaceState(current => current && !current.done ? advanceRaceLap(current) : current) }} disabled={isRunning || raceState.done}>Advance one lap</button>
+                <label>Speed<select value={simulationSpeed} onChange={e => setSimulationSpeed(Number(e.target.value))}><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option><option value={10}>10×</option></select></label>
+                <button onClick={() => { const restartSource = phase === 'sprint' ? 'sprintQualifying' : phase === 'race' && selectedRace?.sprint_affects_grand_prix_grid ? 'sprint' : 'qualifying'; const restartEntries = results[restartSource]?.map((entry, index) => ({ ...entry, grid: restartSource === 'sprint' ? (entry.position || entry.pos || index + 1) : entry.grid })); if (!restartEntries?.length) return alert(`Complete ${PHASE_LABELS[restartSource] || restartSource} before restarting.`); setIsRunning(false); let restarted = createRaceState({ entries: applyDriverPerformanceBoosts(applyTeamPerformanceBoosts(restartEntries, performanceBoosts), driverPerformanceBoosts), race: selectedRace, format: phase === 'sprint' ? 'sprint' : 'race', strategies: strategyEnabled ? strategies : {}, setups: activeSetups, weather: weatherMode, laps: phase === 'sprint' ? Math.max(1, Math.round((Number(selectedRace.laps) || 57) * 0.32)) : Number(selectedRace.laps) || 57 }); Object.entries(raceTeamAdjustments).forEach(([teamId, adjustments]) => { restarted = setTeamRaceAdjustments(restarted, teamId, adjustments) }); Object.entries(raceDriverAdjustments).forEach(([driverId, adjustments]) => { restarted = setDriverRaceAdjustments(restarted, driverId, adjustments) }); setRaceState(restarted); setRaceViewTab('timing'); setIsRunning(true) }}>Restart race</button>
+                <button onClick={() => { setIsRunning(false); setRaceState(null); setRaceTeamAdjustments({}); setRaceDriverAdjustments({}); setExpandedTimingDrivers(new Set()); setSelectedDriverId(null); setPitFeedback(''); setResults(current => { const next = { ...current }; delete next[phase]; return next }) }}>Reset session</button>
+              </div>
             </div>
             <div className="race-view-tabs" role="tablist" aria-label="Race views">
               <button type="button" role="tab" aria-selected={raceViewTab === 'timing'} className={raceViewTab === 'timing' ? 'on' : ''} onClick={() => setRaceViewTab('timing')}>Live timing</button>

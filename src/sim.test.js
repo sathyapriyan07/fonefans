@@ -313,6 +313,8 @@ test('qualifying counts laps started before the flag even when they finish after
  assert.ok(starts.every(event=>event.clock<session.clockDuration));
  assert.ok(completions.some(event=>event.clock>session.clockDuration));
  assert.ok(completions.every(event=>starts.some(start=>String(start.driverId)===String(event.driverId)&&start.clock<session.clockDuration)));
+ assert.ok(session.completionDuration>session.duration);
+ assert.equal(session.completionDuration,Math.max(session.duration,...completions.map(event=>event.t)));
 });
 
 test('all qualifying drivers get an early pit exit and later runs are staggered',()=>{

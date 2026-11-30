@@ -2461,6 +2461,245 @@ th {
   }
 }
 
+.session-control-card {
+  margin-bottom: 12px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 6px;
+  background: transparent;
+  color: #f4f4f5;
+  font-family: PitwallFutura, sans-serif;
+}
+
+.session-control-card .qualifying-status,
+.session-control-card .race-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.session-control-card .qualifying-status > div,
+.session-control-card .race-status > div:first-child {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.session-control-card .qualifying-status .eyebrow,
+.session-control-card .race-status .eyebrow {
+  margin: 0;
+  color: rgb(255 255 255 / 70%);
+  font-family: PitwallFutura, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.session-control-card .qualifying-clock,
+.session-control-card .race-status > div:first-child > strong {
+  color: #fff;
+  font-family: PitwallFutura, sans-serif;
+  font-size: 1.75rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.session-control-card .qualifying-control,
+.session-control-card .control-state {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  font-family: PitwallFutura, sans-serif;
+  font-size: 0.66rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.session-control-card .qualifying-control.red {
+  background: transparent;
+  color: #f4f4f5;
+}
+
+.session-control-card .qualifying-control.yellow,
+.session-control-card .control-state.yellow {
+  background: transparent;
+  color: #f4f4f5;
+}
+
+.session-control-card .qualifying-control.complete,
+.session-control-card .control-state.chequered {
+  background: transparent;
+  color: #f4f4f5;
+}
+
+.session-control-card .qualifying-weather {
+  flex: 0 0 auto;
+  color: rgb(255 255 255 / 80%);
+  font-family: PitwallFutura, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.session-control-card .qualifying-controls,
+.session-control-card .race-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  scrollbar-width: thin;
+}
+
+.session-control-card .qualifying-controls button,
+.session-control-card .race-controls button,
+.session-control-card .qualifying-controls label,
+.session-control-card .race-controls label {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 12%) !important;
+  border-radius: 4px;
+  background: transparent !important;
+  color: #f4f4f5 !important;
+  font-family: PitwallFutura, sans-serif !important;
+  font-size: 0.72rem;
+  font-style: normal !important;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.session-control-card .qualifying-controls button:hover,
+.session-control-card .race-controls button:hover {
+  border-color: rgb(255 255 255 / 28%) !important;
+  background: transparent !important;
+}
+
+.session-control-card .qualifying-controls button:focus-visible,
+.session-control-card .race-controls button:focus-visible,
+.session-control-card .qualifying-controls select:focus-visible,
+.session-control-card .race-controls select:focus-visible {
+  outline: 2px solid #f4f4f5;
+  outline-offset: 2px;
+}
+
+.session-control-card .qualifying-controls button:disabled,
+.session-control-card .race-controls button:disabled {
+  opacity: 0.45;
+}
+
+.session-control-card .qualifying-controls select,
+.session-control-card .race-controls select {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgb(255 255 255 / 14%) !important;
+  border-radius: 3px;
+  background: transparent !important;
+  color: #fff !important;
+  font-family: PitwallFutura, sans-serif !important;
+  font-size: 0.7rem;
+  font-style: normal;
+}
+
+.session-control-card .qualifying-controls .qualifying-skip,
+.session-control-card .qualifying-controls button.btn,
+.session-control-card .race-controls button:last-child {
+  margin-left: 0;
+}
+
+.session-control-card .qualifying-controls button.btn {
+  border-color: rgb(255 255 255 / 12%) !important;
+  background: transparent !important;
+  color: #f4f4f5 !important;
+}
+
+@media (max-width: 600px) {
+  .session-control-card .qualifying-status,
+  .session-control-card .race-status {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 10px;
+    padding: 10px;
+  }
+
+  .session-control-card .qualifying-status > div,
+  .session-control-card .race-status > div:first-child {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .session-control-card .qualifying-control,
+  .session-control-card .control-state {
+    grid-column: 2;
+    justify-self: end;
+    padding: 5px 8px;
+    font-size: 0.58rem;
+  }
+
+  .session-control-card .qualifying-weather {
+    grid-column: 2;
+    justify-self: end;
+    font-size: 0.58rem;
+  }
+
+  .session-control-card .qualifying-clock,
+  .session-control-card .race-status > div:first-child > strong {
+    font-size: 1.55rem;
+  }
+
+  .session-control-card .qualifying-controls,
+  .session-control-card .race-controls {
+    min-height: 44px;
+    padding: 6px 8px;
+  }
+
+  .session-control-card .qualifying-controls button,
+  .session-control-card .race-controls button,
+  .session-control-card .qualifying-controls label,
+  .session-control-card .race-controls label {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 8px;
+    font-size: 0.66rem;
+  }
+}
+
 .qualifying-timing-table tbody tr {
   transition: background-color 180ms ease;
 }

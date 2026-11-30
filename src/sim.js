@@ -1261,6 +1261,9 @@ export function simulateQualifyingSession(entries,options={}){
  timeline.push({t:effectiveDuration,clock:clockDuration,type:'sessionEnd',driverId:null});
  const eventOrder={pitExit:0,lapStart:1,sectorComplete:2,lapComplete:3,invalidLap:3,yellow:4,red:5,redResume:6,weatherChange:7,flag:8,sessionEnd:9};
  timeline.sort((a,b)=>a.t-b.t||(eventOrder[a.type]??9)-(eventOrder[b.type]??9));
+ const completionDuration=Math.max(effectiveDuration,...timeline
+  .filter(event=>event.type==='lapComplete'||event.type==='invalidLap')
+  .map(event=>event.t));
  let standings=[...bestByDriver.values()].sort(compareQualifying).map((row,index)=>({
   ...row,sessionPosition:index+1,position:index+1,grid:index+1,
   inDropZone:options.eliminateCount>0&&index>=field.length-options.eliminateCount,
@@ -1269,7 +1272,7 @@ export function simulateQualifyingSession(entries,options={}){
  const eliminateCount=Math.max(0,Number(options.eliminateCount)||0);
  const eliminated=standings.slice(Math.max(0,standings.length-eliminateCount)).map(row=>({...row,eliminated:true}));
  const qualified=standings.slice(0,Math.max(0,standings.length-eliminateCount)).map(row=>({...row,eliminated:false}));
- return {session,duration:effectiveDuration,clockDuration,addedSeconds,standings,qualified,eliminated,timeline,snapshots,weather:{...weather},fieldSize:field.length};
+ return {session,duration:effectiveDuration,completionDuration,clockDuration,addedSeconds,standings,qualified,eliminated,timeline,snapshots,weather:{...weather},fieldSize:field.length};
 }
 
 export function simulateQualifyingWeekend(entries,options={}){
