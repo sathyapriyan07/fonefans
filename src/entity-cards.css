@@ -109,7 +109,7 @@
 .admin-module-nav section{min-width:0}
 .admin-module-nav h3{margin:0 0 5px;color:var(--muted-text);font-size:.62rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .admin-module-nav section>div{display:grid;gap:2px}
-.admin-module-nav button{padding:7px 8px;border:0;background:transparent;color:var(--text);font-size:.68rem;text-align:left;text-transform:capitalize}
+.admin-module-nav button{padding:7px 8px;border:0;background:transparent;color:var(--text);font-size:.68rem;text-align:left;text-transform:uppercase}
 .admin-module-nav button:hover,.admin-module-nav button.active{background:var(--surface-muted);color:var(--red)}
 .admin-dashboard{display:grid;gap:12px}
 .admin-dashboard>header{padding:14px;background:var(--surface);border-left:4px solid var(--red)}
@@ -122,7 +122,7 @@
 .admin-dashboard-summary strong{font-size:1rem;font-variant-numeric:tabular-nums}
 .admin-dashboard-summary .btn{margin-left:auto;padding:7px 10px;font-size:.7rem}
 .admin-module-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px}
-.admin-module-card{display:grid;justify-items:start;gap:3px;min-width:0;padding:11px;background:var(--surface);border:1px solid var(--line);text-align:left;text-transform:capitalize}
+.admin-module-card{display:grid;justify-items:start;gap:3px;min-width:0;padding:11px;background:var(--surface);border:1px solid var(--line);text-align:left;text-transform:uppercase}
 .admin-module-card:hover{border-color:var(--red)}
 .admin-module-card span{font-size:.7rem;font-weight:700}
 .admin-module-card strong{font-size:1.05rem;font-variant-numeric:tabular-nums}

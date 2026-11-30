@@ -1,6 +1,7 @@
 :root {
   font-family: PitwallFutura, sans-serif;
   font-synthesis: none;
+  text-transform: uppercase;
   color-scheme: dark;
   --ink: #171b1f;
   --text: #e8ebed;
@@ -792,7 +793,7 @@ th {
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: none;
+  text-transform: uppercase;
 }
 
 .admin-module-nav section > div {

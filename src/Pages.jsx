@@ -2295,12 +2295,30 @@ export function Simulate() {
       <div className="section-title"><div><h3>{grid.year} season standings</h3><p>Race and sprint points · wins and podiums count Grand Prix results</p></div><div className="standings-actions"><label className="standings-detail-toggle"><input type="checkbox" checked={detailedStandings} onChange={event => setDetailedStandings(event.target.checked)} />Detailed</label>{savedSeason.length > 0 && <button type="button" className="btn-danger" onClick={resetSeasonStandings} disabled={resultSaveSaving || resultSaveQueueRef.current.length > 0}>Reset / Delete results</button>}</div></div>
       <div className="standings-grid">
         {[['Drivers', seasonStandings.drivers], ['Constructors', seasonStandings.teams]].map(([title, rows]) => <div key={title}>
-          <h4>{title}</h4><div className="scroll"><table className={`race-table standings-table ${title === 'Drivers' ? 'driver-standings-table' : 'team-standings-table'} ${detailedStandings ? 'detailed' : 'compact'}`}><thead><tr><th>{title === 'Drivers' ? '' : 'TEAM'}</th>{title === 'Constructors' && <th aria-label="Season car image"></th>}<th>PTS</th>{detailedStandings && <><th>W</th><th>POD</th><th>POLE</th></>}{title === 'Drivers' && <th aria-label="Driver image"></th>}</tr></thead>
+          <h4>{title}</h4><div className="scroll"><table className={`race-table standings-table ${title === 'Drivers' ? 'driver-standings-table' : 'team-standings-table'} ${detailedStandings ? 'detailed' : 'compact'}`}><thead><tr><th>{title === 'Drivers' ? 'DRIVER' : 'TEAM'}</th>{title === 'Drivers' && <th>TEAM</th>}{title === 'Constructors' && <th aria-label="Season car image"></th>}<th>PTS</th>{detailedStandings && <><th>W</th><th>POD</th><th>POLE</th></>}</tr></thead>
             <tbody>{rows.map((row, index) => {
               const driver = title === 'Drivers' ? seasonDriverById.get(String(row.id)) : null;
               const teamCar = title === 'Constructors' ? seasonCarByTeam.get(String(row.id)) : null;
-              const image = driver && driverGridImage(driver, grid.year);
-              return <tr key={row.id} className={index === 0 ? 'leader' : ''}><td>{title === 'Drivers' ? <span className="driver-result"><span className="team-logo">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span><strong className={detailedStandings && row.code ? 'driver-code' : undefined}>{detailedStandings ? row.code || '—' : (driver?.name || row.name)?.trim().split(/\s+/).pop() || '—'}</strong></span> : <span className="driver-result"><span className="team-logo">{row.logo_normal && <img src={row.logo_normal} alt="" />}</span><strong>{row.name}</strong></span>}</td>{title === 'Constructors' && <td className="team-car-image-cell">{teamCar?.image_url && <img className="standings-team-car" src={teamCar.image_url} alt={`${grid.year} ${row.name} ${teamCar.model}`} loading="lazy" />}</td>}<td><strong>{row.points}</strong></td>{detailedStandings && <><td>{row.wins}</td><td>{row.podiums}</td><td>{row.poles}</td></>}{title === 'Drivers' && <td className="driver-grid-image-cell">{image && <img className="driver-grid-image" src={image} alt={`${driver.name} grid image`} />}</td>}</tr>;
+              const driverName = (driver?.name || row.name || '').trim();
+              const [firstName, ...nameParts] = driverName.split(/\s+/);
+              return <tr key={row.id} className={index === 0 ? 'leader' : ''}>
+                <td className={title === 'Drivers' ? 'driver-standing-name-cell' : undefined}>
+                  {title === 'Drivers' ? <span className="driver-result">
+                    <strong>
+                      {firstName ? <><span className="driver-standing-first-name">{firstName}</span>{nameParts.length > 0 && ` ${nameParts.join(' ')}`}</> : '—'}
+                    </strong>
+                  </span> : <span className="driver-result"><span className="team-logo">{row.logo_normal && <img src={row.logo_normal} alt="" />}</span><strong>{row.name}</strong></span>}
+                </td>
+                {title === 'Drivers' && <td className="driver-standing-team-cell">
+                  <span className="driver-result">
+                    <span className="team-logo">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
+                    <strong className="driver-standing-team-name">{row.team?.name || '—'}</strong>
+                  </span>
+                </td>}
+                {title === 'Constructors' && <td className="team-car-image-cell">{teamCar?.image_url && <img className="standings-team-car" src={teamCar.image_url} alt={`${grid.year} ${row.name} ${teamCar.model}`} loading="lazy" />}</td>}
+                <td className={title === 'Drivers' ? 'driver-standing-points-cell' : undefined}><strong>{row.points}</strong></td>
+                {detailedStandings && <><td>{row.wins}</td><td>{row.podiums}</td><td>{row.poles}</td></>}
+              </tr>;
             })}</tbody>
           </table></div>
         </div>)}
