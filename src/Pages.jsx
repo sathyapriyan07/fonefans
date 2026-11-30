@@ -5,6 +5,13 @@ import './dashboard.css';
 import { CAR_ATTRIBUTES, CAR_OVERALL_ATTRIBUTES, getCarOverall, getCarScore, getNearestCarYear, rankCarsByAttribute } from './carRatings.js';
 import { filterTeamResultsBySeason, getTeamResultCoverage, getTeamResultYear } from './teamResults.js';
 import { buildRecordLeaderboards } from './records.js';
+import {
+  cumulativeSectorDelta,
+  formatTimingDelta,
+  QUALIFYING_DELTA_HOLD_SECONDS,
+  qualifyingBenchmarkIndex,
+  qualifyingPresentationDuration
+} from './qualifyingTiming.js';
 import './records.css';
 function useQ(fn, deps = []) {
   const [query, setQuery] = useState({ data: null, loading: true, error: null });
@@ -424,7 +431,9 @@ function useQualifyingRowMotion() {
     previousRows.current = nextRows;
   });
 }
-function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, practice = false, gridYear, dropStart = 0, eliminatedIds = new Set(), completed = false }) {
+const qualifyingDriverLastName = driver => driver?.name?.trim().split(/\s+/).pop()?.toUpperCase() || driver?.code?.toUpperCase() || '—';
+
+function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qualifyingSegment, practice = false, gridYear, dropStart = 0, eliminatedIds = new Set(), completed = false }) {
   const leader = rows.find(row => Number.isFinite(row.bestLap));
   const leaderImage = practice && leader ? driverGridImage(leader.driver, gridYear) : null;
   return <>
@@ -432,17 +441,41 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, pr
       <span className="practice-best-lap-copy"><small>BEST LAP</small><strong>{leader ? leader.driver?.name : 'Awaiting first completed lap'}</strong></span>
       <strong className="practice-best-lap-time">{leader ? formatTime(leader.bestLap) : '—'}</strong>
     </div>}
-    <div className={`live-timing-cards${leaderImage ? ' has-practice-leader' : ''}`} role="list">
+    <div className={`live-timing-cards${leaderImage ? ' has-practice-leader' : ''}${qualifying ? ' is-qualifying' : ''}`} role="list">
     {rows.map((row, index) => {
       const sectors = row.currentStatus === 'Flying lap' ? row.currentSectors : row.sectors || [];
       const status = qualifying && row.currentStatus === 'In pit' ? 'In garage' : row.currentStatus;
       const name = row.driver?.name?.trim();
-      const lastName = name?.split(/\s+/).pop()?.toUpperCase() || row.driver?.code?.toUpperCase() || '—';
+      const lastName = qualifyingDriverLastName(row.driver);
       const gap = !Number.isFinite(row.bestLap) || !leader || row === leader
         ? '—' : `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}`;
       const position = qualifying || Number.isFinite(row.bestLap) ? index + 1 : '—';
       const drop = qualifying && dropStart > 0 && index >= dropStart;
       const knockedOut = qualifying && completed && eliminatedIds.has(String(row.driver?.id));
+      const benchmarkIndex = qualifyingBenchmarkIndex(index, qualifyingSegment, dropStart);
+      const benchmark = qualifying ? rows[benchmarkIndex] : null;
+      const benchmarkLastName = qualifyingDriverLastName(benchmark?.driver);
+      const heldDelta = row.finalDeltaHold && elapsed < row.finalDeltaHold.expiresAt ? row.finalDeltaHold : null;
+      const activeSector = row.currentStatus !== 'Flying lap' ? -1
+        : Number.isInteger(row.currentSectorIndex) && row.currentSectorIndex >= 0 && row.currentSectorIndex < 3
+          ? row.currentSectorIndex : [0, 1, 2].find(sector => !Number.isFinite(sectors?.[sector])) ?? -1;
+      const highlightedSector = activeSector >= 0 ? activeSector : heldDelta ? 2 : -1;
+      const liveTime = activeSector >= 0 && Number.isFinite(row.currentSectorStartedAt)
+        ? Math.max(0, elapsed - row.currentSectorStartedAt) : null;
+      let comparisonDelta = heldDelta?.delta ?? null;
+      let comparisonTarget = heldDelta?.targetTime ?? null;
+      let comparisonName = heldDelta?.benchmarkLastName || benchmarkLastName;
+      if (!heldDelta && activeSector >= 0 && Number.isFinite(liveTime)) {
+        const comparison = cumulativeSectorDelta(row.currentSectors, activeSector, liveTime, benchmark?.sectors);
+        comparisonTarget = comparison.targetTime;
+        comparisonDelta = comparison.delta;
+      } else if (!heldDelta && Number.isFinite(row.bestLap) && Number.isFinite(benchmark?.bestLap)) {
+        comparisonTarget = benchmark.bestLap;
+        comparisonDelta = row.bestLap - benchmark.bestLap;
+      }
+      const comparisonState = Number.isFinite(comparisonDelta)
+        ? comparisonDelta < 0 ? 'ahead' : comparisonDelta > 0 ? 'behind' : 'level'
+        : 'neutral';
 
       return <article
         key={row.driver?.id}
@@ -466,22 +499,35 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, pr
               : <strong className="live-timing-card-gap">{gap}</strong>}
           </div>
         </div>
+        {qualifying && <div className="live-timing-card-comparison" aria-label={`Compared with ${comparisonName}`}>
+          <span className="live-timing-card-benchmark">VS {comparisonName}</span>
+          <span className="live-timing-card-target-time">{Number.isFinite(comparisonTarget) ? formatTime(comparisonTarget) : 'NO TIME'}</span>
+          <strong className={`live-timing-card-delta ${comparisonState}`}>{formatTimingDelta(comparisonDelta)}</strong>
+        </div>}
         <div className="live-timing-card-sectors">
           {[0, 1, 2].map(sector => {
             const value = sectors?.[sector];
-            const activeSector = row.currentStatus === 'Flying lap'
-              ? [0, 1, 2].find(index => !Number.isFinite(sectors?.[index]))
-              : undefined;
             const isLive = sector === activeSector && Number.isFinite(row.currentSectorStartedAt);
-            const liveTime = isLive ? Math.max(0, elapsed - row.currentSectorStartedAt) : null;
-            const color = isLive ? 'yellow' : row.sectorColors?.[sector]
+            const isHighlighted = sector === highlightedSector;
+            const personalBest = row.personalBestSectors?.[sector] ?? row.sectors?.[sector];
+            const livePersonalBest = Number.isFinite(personalBest) && liveTime <= personalBest;
+            const liveFastest = Number.isFinite(fastestSectors[sector]) && liveTime <= fastestSectors[sector];
+            const liveColor = liveTime > 0 && liveFastest ? 'purple'
+              : liveTime > 0 && livePersonalBest ? 'green'
+                : liveTime > 0 && Number.isFinite(personalBest) ? 'yellow'
+                  : liveTime > 0 && Number.isFinite(fastestSectors[sector]) ? 'green' : 'neutral';
+            const color = isLive ? liveColor : row.sectorColors?.[sector]
               || (Number.isFinite(value) && Number.isFinite(fastestSectors[sector]) && Math.abs(value - fastestSectors[sector]) < 1e-8
                 ? 'purple' : Number.isFinite(value) ? 'green' : 'neutral');
-            return <div className="live-timing-card-sector" key={sector}>
+            return <div
+              className={`live-timing-card-sector${isHighlighted ? ' is-active' : ''}`}
+              data-delta-state={isHighlighted ? comparisonState : undefined}
+              key={sector}
+            >
               <strong className={`live-timing-card-sector-time sector-${color}`}>
                 {isLive ? liveTime.toFixed(3) : Number.isFinite(value) ? value.toFixed(3) : '—'}
               </strong>
-              <small>Sector {sector + 1}</small>
+              <small>{qualifying ? sector === 2 ? 'Sector 3' : `S${sector + 1}` : `Sector ${sector + 1}`}</small>
             </div>;
           })}
         </div>
@@ -1991,9 +2037,10 @@ export function Simulate() {
   const qualifyingViewIndex = Math.min(currentQualifying?.viewIndex??currentQualifying?.sessionIndex??0,(currentQualifying?.sessions.length||1)-1);
   const qualifyingSession = currentQualifying?.sessions[qualifyingViewIndex] || null;
   const qualifyingSessionIsCurrent = Boolean(currentQualifying&&qualifyingViewIndex===currentQualifying.sessionIndex);
+  const qualifyingPresentationEnd = qualifyingPresentationDuration(qualifyingSession);
   const qualifyingElapsed = currentQualifying&&qualifyingSessionIsCurrent
     ? currentQualifying.elapsed
-    : qualifyingSession?.completionDuration ?? qualifyingSession?.duration ?? 0;
+    : qualifyingPresentationEnd;
   const qualifyingEvents = qualifyingSession?.timeline.filter(event => event.t <= qualifyingElapsed) || [];
   const currentPractice = practiceSimulation?.phase === phase ? practiceSimulation : null;
   const practiceInProgress = Boolean(practiceSimulation && practiceSimulation.elapsed < practiceSimulation.duration);
@@ -2060,22 +2107,55 @@ export function Simulate() {
       :event.type==='lapComplete'?[event.sectors[index]?.time]:[]
   ).filter(Number.isFinite)));
   const qualifyingLiveRows = qualifyingSession ? (() => {
+    const cutoffIndex = Math.max(0, qualifyingSession.standings.length - qualifyingSession.eliminated.length);
     const rows = new Map(qualifyingSession.standings.map(row => [String(row.driver?.id), {
-      ...row,bestLap:Infinity,lastLap:null,sectors:[],currentSectors:[],sectorColors:[],tyreCompound:row.tyreCompound,currentStatus:'In garage',currentSectorStartedAt:null
+      ...row,bestLap:Infinity,lastLap:null,sectors:[],currentSectors:[],personalBestSectors:[],sectorColors:[],invalidLap:false,tyreCompound:row.tyreCompound,currentStatus:'In garage',currentSectorStartedAt:null,currentSectorIndex:null,finalDeltaHold:null,pendingLapResult:null
     }]));
+    const sortRows = () => [...rows.values()].sort((a,b) => Number.isFinite(a.bestLap) !== Number.isFinite(b.bestLap)
+      ? (Number.isFinite(a.bestLap) ? -1 : 1)
+      : a.bestLap - b.bestLap || String(a.driver?.id).localeCompare(String(b.driver?.id)));
+    const settleLapResult = row => {
+      const pending = row.pendingLapResult;
+      if (!pending) return;
+      row.personalBestSectors = pending.sectors.map((time,index) =>
+        !Number.isFinite(row.personalBestSectors[index]) || time < row.personalBestSectors[index]
+          ? time : row.personalBestSectors[index]
+      );
+      if (pending.personalBestLap) {
+        row.bestLap = pending.lapTime;
+        row.sectors = pending.sectors;
+      }
+      row.pendingLapResult = null;
+    };
+    const settleLapResultsThrough = time => {
+      for (const row of rows.values()) {
+        if (row.pendingLapResult && time >= row.pendingLapResult.settlesAt) settleLapResult(row);
+      }
+    };
+    const benchmarkFor = row => {
+      const sorted = sortRows();
+      const position = sorted.indexOf(row);
+      return sorted[qualifyingBenchmarkIndex(position, qualifyingSession.session, cutoffIndex)] || null;
+    };
     for (const event of qualifyingEvents) {
+      settleLapResultsThrough(event.t);
       const row = rows.get(String(event.driverId));
       if (!row) continue;
       if (event.type === 'pitExit') { row.currentStatus = 'Out lap'; row.tyreCompound = event.tyreCompound || row.tyreCompound; }
-      if (event.type === 'lapStart') { row.currentStatus = 'Flying lap'; row.currentSectors=[]; row.currentSectorStartedAt=event.t; row.tyreCompound = event.tyreCompound || row.tyreCompound; }
+      if (event.type === 'lapStart') {
+        row.currentStatus = 'Flying lap'; row.currentSectors=[]; row.sectorColors=[];
+        row.currentSectorStartedAt=event.t; row.currentSectorIndex=0;
+        row.finalDeltaHold=null; row.invalidLap=false; row.tyreCompound = event.tyreCompound || row.tyreCompound;
+      }
       if (event.type === 'sectorComplete') {
         const index = event.sector - 1;
-        const personalBest = row.sectors[index];
+        const personalBest = row.personalBestSectors[index];
         row.currentSectors[index] = event.sectorTime;
         row.currentSectorStartedAt=event.t;
+        row.currentSectorIndex=Math.min(2,index+1);
         row.sectorColors[index] = Number.isFinite(qualifyingFastestSectors[index]) && Math.abs(event.sectorTime - qualifyingFastestSectors[index]) < 1e-8
           ? 'purple'
-          : !Number.isFinite(personalBest) || event.sectorTime < personalBest ? 'green' : 'yellow';
+          : !Number.isFinite(personalBest) || event.sectorTime <= personalBest ? 'green' : 'yellow';
       }
       if (event.type === 'lapComplete') {
         row.currentStatus = 'In lap'; row.lastLap = event.lapTime;
@@ -2084,19 +2164,71 @@ export function Simulate() {
         const fastestBeforeLap = Math.min(...[...rows.values()].map(item => item.bestLap).filter(Number.isFinite));
         const personalBest = !Number.isFinite(priorBest) || event.lapTime < priorBest;
         const sessionBest = !Number.isFinite(fastestBeforeLap) || event.lapTime < fastestBeforeLap;
+        const benchmark = benchmarkFor(row);
+        const benchmarkLap = Number.isFinite(benchmark?.bestLap) ? benchmark.bestLap : null;
         row.currentSectors=sectors;
+        row.currentSectorIndex=null; row.currentSectorStartedAt=null;
         row.sectorColors=sectors.map((value,index) =>
           Number.isFinite(qualifyingFastestSectors[index]) && Math.abs(value - qualifyingFastestSectors[index]) < 1e-8
             ? 'purple'
-            : !Number.isFinite(row.sectors[index]) || value < row.sectors[index] ? 'green' : 'yellow'
+            : !Number.isFinite(row.personalBestSectors[index]) || value <= row.personalBestSectors[index] ? 'green' : 'yellow'
         );
         row.lapDelta = Number.isFinite(priorBest) ? event.lapTime - priorBest : null;
         row.lapFlashKind = sessionBest ? 'purple' : personalBest ? 'green' : 'yellow';
         row.lapFlashKey = String(event.t);
-        if (personalBest) { row.bestLap = event.lapTime; row.sectors = sectors; }
+        row.finalDeltaHold = {
+          benchmarkLastName: qualifyingDriverLastName(benchmark?.driver),
+          targetTime: benchmarkLap,
+          delta: benchmarkLap === null ? null : event.lapTime - benchmarkLap,
+          expiresAt: event.t + QUALIFYING_DELTA_HOLD_SECONDS
+        };
+        row.pendingLapResult = {
+          lapTime: event.lapTime,
+          sectors,
+          personalBestLap: personalBest,
+          settlesAt: event.t + QUALIFYING_DELTA_HOLD_SECONDS
+        };
       }
-      if (event.type === 'invalidLap') { row.currentStatus = 'In lap'; row.lastLap = event.lapTime; row.sectorColors = [0,1,2].map(() => 'yellow'); }
-      if (event.type === 'pitEntry') { row.currentStatus = 'Cooldown'; row.cooldownStartedAt = event.t; }
+      if (event.type === 'invalidLap') {
+        row.currentStatus = 'In lap'; row.lastLap = event.lapTime; row.sectorColors = [0,1,2].map(() => 'yellow');
+        row.currentSectors = (event.sectors || []).map(sector => sector.time);
+        row.currentSectorIndex=null; row.currentSectorStartedAt=null; row.invalidLap=true;
+        const benchmark = benchmarkFor(row);
+        const benchmarkLap = Number.isFinite(benchmark?.bestLap) ? benchmark.bestLap : null;
+        row.finalDeltaHold = {
+          benchmarkLastName: qualifyingDriverLastName(benchmark?.driver),
+          targetTime: benchmarkLap,
+          delta: benchmarkLap === null ? null : event.lapTime - benchmarkLap,
+          expiresAt: event.t + QUALIFYING_DELTA_HOLD_SECONDS
+        };
+      }
+      if (event.type === 'pitEntry') { row.currentStatus = 'Cooldown'; row.cooldownStartedAt = event.t; row.currentSectorIndex=null; }
+    }
+    settleLapResultsThrough(qualifyingElapsed);
+    for (const row of rows.values()) {
+      if (row.currentStatus !== 'Flying lap' || row.currentSectorIndex >= 2) continue;
+      const upcomingLap = qualifyingSession.timeline.find(event =>
+        ['lapComplete', 'invalidLap'].includes(event.type)
+        && String(event.driverId) === String(row.driver?.id)
+        && event.t > qualifyingElapsed
+      );
+      const sectorThreeStart = upcomingLap && Number.isFinite(upcomingLap.sectors?.[2]?.time)
+        ? upcomingLap.t - upcomingLap.sectors[2].time : null;
+      if (Number.isFinite(sectorThreeStart) && qualifyingElapsed >= sectorThreeStart) {
+        if (!Number.isFinite(row.currentSectors[1]) && Number.isFinite(upcomingLap.sectors?.[1]?.time)) {
+          row.currentSectors[1] = upcomingLap.sectors[1].time;
+        }
+        row.currentSectorIndex=2; row.currentSectorStartedAt=sectorThreeStart;
+      }
+    }
+    for (const row of rows.values()) {
+      if (row.invalidLap) continue;
+      row.sectorColors = row.currentSectors.map((value,index) => {
+        if (!Number.isFinite(value)) return 'neutral';
+        return Number.isFinite(qualifyingFastestSectors[index]) && Math.abs(value - qualifyingFastestSectors[index]) < 1e-8
+          ? 'purple'
+          : !Number.isFinite(row.personalBestSectors[index]) || value <= row.personalBestSectors[index] ? 'green' : 'yellow';
+      });
     }
     return [...rows.values()].map(row => ({
       ...row,
@@ -2218,9 +2350,9 @@ export function Simulate() {
     const timer = window.setInterval(() => setQualifyingSimulation(current => {
       if (!current?.playing) return current;
       const session = current.sessions[current.sessionIndex];
-      const completionDuration = session.completionDuration ?? session.duration;
-      const elapsed = Math.min(completionDuration,current.elapsed+current.speed*0.1);
-      return {...current,elapsed,playing:elapsed<completionDuration};
+      const presentationEnd = qualifyingPresentationDuration(session);
+      const elapsed = Math.min(presentationEnd,current.elapsed+current.speed*0.1);
+      return {...current,elapsed,playing:elapsed<presentationEnd};
     }),100);
     return () => window.clearInterval(timer);
   }, [qualifyingSimulation?.playing,qualifyingSimulation?.sessionIndex,qualifyingSimulation?.speed,qualifyingSimulation?.sessions]);
@@ -2603,7 +2735,7 @@ export function Simulate() {
           {currentQualifying&&qualifyingSession&&<section className="qualifying-live" aria-label={`${qualifyingSession.session} live timing`}>
             <div className="qualifying-session-tabs" role="tablist" aria-label="Qualifying sessions">
              {currentQualifying.sessions.map((session,index)=>{
-               const sessionComplete = index < currentQualifying.sessionIndex || index === currentQualifying.sessionIndex && qualifyingSessionIsCurrent && qualifyingElapsed >= (session.completionDuration ?? session.duration);
+               const sessionComplete = index < currentQualifying.sessionIndex || index === currentQualifying.sessionIndex && qualifyingSessionIsCurrent && qualifyingElapsed >= qualifyingPresentationDuration(session);
                return <button type="button" role="tab" key={session.session}
                  aria-selected={qualifyingViewIndex===index} aria-label={`${session.session}${sessionComplete?' results complete':index===currentQualifying.sessionIndex?' in progress':' locked'}`}
                  className={`${qualifyingViewIndex===index?'active':''} ${sessionComplete?'completed':''}`}
@@ -2631,7 +2763,7 @@ export function Simulate() {
                     :qualifyingSession.clockDuration-(qualifyingElapsed-red.addedSeconds);
               const redActive=Boolean(red&&qualifyingElapsed>=red.t&&qualifyingElapsed<red.t+red.addedSeconds);
               const flagShown=qualifyingElapsed>=qualifyingSession.duration;
-              const completed=qualifyingElapsed>=(qualifyingSession.completionDuration??qualifyingSession.duration);
+              const completed=qualifyingElapsed>=qualifyingPresentationEnd;
               const dropStart=Math.max(0,qualifyingLiveRows.length-qualifyingSession.eliminated.length);
               const eliminatedIds=new Set(qualifyingSession.eliminated.map(row=>String(row.driver?.id)));
               return <>
@@ -2644,7 +2776,7 @@ export function Simulate() {
                   <div className="qualifying-controls">
                     {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,playing:!current.playing}))}>{currentQualifying.playing?'Pause':'Play'}</button>}
                     <label>Speed<select value={qualifyingSpeed} onChange={event=>{const speed=Number(event.target.value);setQualifyingSpeed(speed);setQualifyingSimulation(current=>current?({...current,speed}):current)}}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
-                    {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,elapsed:qualifyingSession.completionDuration??qualifyingSession.duration,playing:false}))}>Skip to end</button>}
+                    {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,elapsed:qualifyingPresentationEnd,playing:false}))}>Skip to end</button>}
                     {qualifyingSessionIsCurrent&&completed&&<button type="button" className="btn" onClick={continueQualifying}>{currentQualifying.sessionIndex<currentQualifying.sessions.length-1
                       ?`Continue to ${currentQualifying.sessions[currentQualifying.sessionIndex+1].session} · ${Math.floor(currentQualifying.sessionBreakSeconds/60)} min break`
                       :'Complete qualifying'}</button>}
@@ -2656,6 +2788,7 @@ export function Simulate() {
                   fastestSectors={qualifyingFastestSectors}
                   elapsed={qualifyingElapsed}
                   qualifying
+                  qualifyingSegment={qualifyingSession.session}
                   dropStart={dropStart}
                   eliminatedIds={eliminatedIds}
                   completed={completed}
@@ -2682,18 +2815,37 @@ export function Simulate() {
               </div>
               <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice gridYear={selectedRace?.year} />
             </section>}
-            <label className="strategy-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
-            {reserveDriversEnabled && <section className="practice-substitution"><div><h4>Practice-only reserve substitutions</h4><p>Choose which team driver the assigned reserve replaces for practice sessions. Qualifying and races use the original grid.</p></div>
-            <QueryStatus query={practiceLineups} empty="No season lineups found. Assign reserve drivers in Admin to enable substitutions." />
-            {practiceLineups.data?.length > 0 && <QueryStatus query={reserveDriversQuery} empty="No assigned reserve drivers are available." />}
-            {!practiceLineups.loading && !practiceLineups.error && <div className="practice-substitution-grid">{practiceSubstitutionOptions.map(({ team, lineup, reserve, targetId, reserveAlreadyEntered, drivers: teamDrivers }) => <label className="practice-substitution-card" key={team.id} style={{ '--team-color': team.color || '#d3202f' }}>
-              <strong>{team.name}</strong>
-              {!lineup?.reserve_driver_id ? <span className="practice-substitution-note">No reserve assigned</span>
-                : reserveDriversQuery.loading ? <span className="practice-substitution-note">Loading reserve driver…</span>
-                  : !reserve ? <span className="practice-substitution-note">Reserve driver details unavailable</span>
-                    : reserveAlreadyEntered ? <span className="practice-substitution-note">{reserve.name} is already entered in this grid</span>
-                      : <><span className="practice-substitution-note">Reserve: {reserve.name}</span><select aria-label={`${team.name} practice substitution`} value={targetId} onChange={event => setPracticeSubstitutions(current => ({ ...current, [team.id]: event.target.value }))}><option value="">No substitution</option>{teamDrivers.map(entry => <option key={entry.driver.id} value={entry.driver.id}>{entry.driver.name}</option>)}</select></>}
-            </label>)}</div>}
+            <label className="strategy-toggle practice-reserve-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
+            {reserveDriversEnabled && <section className="practice-reserve-panel">
+              <div className="practice-reserve-heading"><h4>Practice-only reserve substitutions</h4><p>Choose which team driver the assigned reserve replaces for practice sessions. Qualifying and races use the original grid.</p></div>
+              <QueryStatus query={practiceLineups} empty="No season lineups found. Assign reserve drivers in Admin to enable substitutions." />
+              {practiceLineups.data?.length > 0 && <QueryStatus query={reserveDriversQuery} empty="No assigned reserve drivers are available." />}
+              {!practiceLineups.loading && !practiceLineups.error && <div className="practice-substitution-grid">{practiceSubstitutionOptions.map(({ team, lineup, reserve, targetId, reserveAlreadyEntered, drivers: teamDrivers }) => <article className="practice-substitution-card" key={team.id}>
+                <span className="practice-substitution-team">
+                  <span className="practice-substitution-team-logo">{team.logo_normal && <img src={team.logo_normal} alt="" />}</span>
+                  <strong>{team.name}</strong>
+                </span>
+                {!lineup?.reserve_driver_id ? <span className="practice-substitution-note">No reserve assigned</span>
+                  : reserveDriversQuery.loading ? <span className="practice-substitution-note">Loading reserve driver…</span>
+                    : !reserve ? <span className="practice-substitution-note">Reserve driver details unavailable</span>
+                      : reserveAlreadyEntered ? <>
+                        <span className="practice-substitution-note">Reserve: {reserve.name}</span>
+                        <span className="practice-substitution-status">Already on grid</span>
+                      </>
+                        : <><span className="practice-substitution-note">Reserve: {reserve.name}</span><div className="practice-substitution-choices" role="radiogroup" aria-label={`${team.name} practice substitution`}>
+                          <label className={`practice-substitution-choice${targetId === '' ? ' is-selected' : ''}`}>
+                            <input type="radio" name={`practice-substitution-${team.id}`} value="" checked={targetId === ''} onChange={event => setPracticeSubstitutions(current => ({ ...current, [team.id]: event.target.value }))} />
+                            <span>No sub</span>
+                          </label>
+                          {teamDrivers.map(entry => {
+                            const driverId = String(entry.driver.id);
+                            return <label className={`practice-substitution-choice${String(targetId) === driverId ? ' is-selected' : ''}`} key={entry.driver.id}>
+                              <input type="radio" name={`practice-substitution-${team.id}`} value={driverId} checked={String(targetId) === driverId} onChange={event => setPracticeSubstitutions(current => ({ ...current, [team.id]: event.target.value }))} />
+                              <span>{entry.driver.name}</span>
+                            </label>;
+                          })}
+                        </div></>}
+              </article>)}</div>}
             </section>}
           </>}
           {(phase === 'sprint' || phase === 'race') && !phaseResult && !raceState && <StartingGrid entries={startingGridRows} race={selectedRace} />}
