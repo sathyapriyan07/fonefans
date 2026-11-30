@@ -2074,6 +2074,171 @@ th {
   font-variant-numeric: tabular-nums;
 }
 
+.live-timing-cards {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.live-timing-card {
+  min-width: 0;
+  padding: 9px 12px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 6px;
+  background: transparent;
+  color: #f4f4f5;
+  transition: background-color 180ms ease, opacity 180ms ease;
+}
+
+.live-timing-card.knocked-out {
+  opacity: 0.55;
+}
+
+.live-timing-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+}
+
+.live-timing-card-driver,
+.live-timing-card-status {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.live-timing-card-driver {
+  gap: 8px;
+}
+
+.live-timing-card-position {
+  min-width: 1.4ch;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.live-timing-card-team-logo {
+  display: grid;
+  flex: 0 0 20px;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.live-timing-card-team-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.live-timing-card-last-name {
+  min-width: 0;
+  overflow: hidden;
+  font-family: PitwallFutura, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.live-timing-card-status {
+  flex: 0 0 auto;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.live-timing-card-status-label {
+  color: #d4d4d8;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.live-timing-card-tyre {
+  min-width: 1ch;
+  font-family: PitwallFutura, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.live-timing-card-tyre.soft { color: #ef4444; }
+.live-timing-card-tyre.medium { color: #facc15; }
+.live-timing-card-tyre.hard { color: #f4f4f5; }
+.live-timing-card-tyre.intermediate { color: #22c55e; }
+.live-timing-card-tyre.wet { color: #3b82f6; }
+
+.live-timing-card-gap {
+  min-width: 5ch;
+  color: #f4f4f5;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.live-timing-card-sectors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 7px;
+}
+
+.live-timing-card-sector {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.live-timing-card-sector-time {
+  color: #f4f4f5;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.live-timing-card-sector-time.sector-purple { color: #c084fc; }
+.live-timing-card-sector-time.sector-green { color: #22c55e; }
+.live-timing-card-sector-time.sector-yellow { color: #fbbf24; }
+.live-timing-card-sector-time.sector-neutral,
+.live-timing-card-sector-time.sector-pending { color: #f4f4f5; }
+
+.live-timing-card-sector small {
+  color: #a1a1aa;
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 600px) {
+  .live-timing-cards { gap: 10px; padding: 8px; }
+  .live-timing-card { padding: 8px 9px; }
+  .live-timing-card-top { gap: 8px; padding-bottom: 6px; }
+  .live-timing-card-driver { gap: 6px; }
+  .live-timing-card-position { font-size: 0.8rem; }
+  .live-timing-card-team-logo { flex-basis: 18px; width: 18px; height: 18px; }
+  .live-timing-card-last-name { font-size: 0.68rem; }
+  .live-timing-card-status { gap: 8px; }
+  .live-timing-card-status-label { font-size: 0.56rem; }
+  .live-timing-card-gap { min-width: 4.5ch; font-size: 0.64rem; }
+  .live-timing-card-sector-time { font-size: 0.7rem; }
+  .live-timing-card-sector small { font-size: 0.48rem; }
+}
+
 .qualifying-timing-table tbody tr {
   transition: background-color 180ms ease;
 }

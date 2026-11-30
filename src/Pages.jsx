@@ -444,7 +444,7 @@ function StartingGrid({ entries, race }) {
 function useQualifyingRowMotion() {
   const previousRows = useRef(new Map());
   useLayoutEffect(() => {
-    const nodes = [...document.querySelectorAll('.qualifying-timing-table tbody tr[data-driver-id]')];
+    const nodes = [...document.querySelectorAll('.live-timing-card[data-driver-id]')];
     const nextRows = new Map();
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     nodes.forEach((node, index) => {
@@ -470,6 +470,63 @@ function useQualifyingRowMotion() {
     });
     previousRows.current = nextRows;
   });
+}
+function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, dropStart = 0, eliminatedIds = new Set(), completed = false }) {
+  const leader = rows.find(row => Number.isFinite(row.bestLap));
+  return <div className="live-timing-cards" role="list">
+    {rows.map((row, index) => {
+      const sectors = row.currentStatus === 'Flying lap' ? row.currentSectors : row.sectors || [];
+      const status = qualifying && row.currentStatus === 'In pit' ? 'In garage' : row.currentStatus;
+      const name = row.driver?.name?.trim();
+      const lastName = name?.split(/\s+/).pop()?.toUpperCase() || row.driver?.code?.toUpperCase() || '—';
+      const gap = !Number.isFinite(row.bestLap) || !leader || row === leader
+        ? '—' : `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}`;
+      const position = qualifying || Number.isFinite(row.bestLap) ? index + 1 : '—';
+      const drop = qualifying && dropStart > 0 && index >= dropStart;
+      const knockedOut = qualifying && completed && eliminatedIds.has(String(row.driver?.id));
+
+      return <article
+        key={row.driver?.id}
+        className={`live-timing-card${drop ? ' drop-zone' : ''}${knockedOut ? ' knocked-out' : ''}`}
+        data-driver-id={row.driver?.id}
+        data-flash-key={row.lapFlashKey || ''}
+        data-flash-kind={row.lapFlashKind || ''}
+        role="listitem"
+      >
+        <div className="live-timing-card-top">
+          <div className="live-timing-card-driver">
+            <strong className="live-timing-card-position">{position}</strong>
+            <span className="live-timing-card-team-logo">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
+            <strong className="live-timing-card-last-name">{lastName}</strong>
+          </div>
+          <div className="live-timing-card-status">
+            <span className="live-timing-card-status-label">{status}</span>
+            <span className={`live-timing-card-tyre ${row.tyreCompound || ''}`}>{tyreLetter(row.tyreCompound)}</span>
+            <strong className="live-timing-card-gap">{gap}</strong>
+          </div>
+        </div>
+        <div className="live-timing-card-sectors">
+          {[0, 1, 2].map(sector => {
+            const value = sectors?.[sector];
+            const activeSector = row.currentStatus === 'Flying lap'
+              ? [0, 1, 2].find(index => !Number.isFinite(sectors?.[index]))
+              : undefined;
+            const isLive = sector === activeSector && Number.isFinite(row.currentSectorStartedAt);
+            const liveTime = isLive ? Math.max(0, elapsed - row.currentSectorStartedAt) : null;
+            const color = isLive ? 'yellow' : row.sectorColors?.[sector]
+              || (Number.isFinite(value) && Number.isFinite(fastestSectors[sector]) && Math.abs(value - fastestSectors[sector]) < 1e-8
+                ? 'purple' : Number.isFinite(value) ? 'green' : 'neutral');
+            return <div className="live-timing-card-sector" key={sector}>
+              <strong className={`live-timing-card-sector-time sector-${color}`}>
+                {isLive ? liveTime.toFixed(3) : Number.isFinite(value) ? value.toFixed(3) : '—'}
+              </strong>
+              <small>Sector {sector + 1}</small>
+            </div>;
+          })}
+        </div>
+      </article>;
+    })}
+  </div>;
 }
 const CAR = CAR_OVERALL_ATTRIBUTES.map(attribute => attribute.key);
 const one = x => Array.isArray(x) ? x[0] : x;
@@ -1985,17 +2042,18 @@ export function Simulate() {
   const practiceLiveRows = currentPractice ? (() => {
     const rows = new Map(currentPractice.results.map(row => [String(row.driver?.id), {
       ...row, bestLap: Infinity, lastLap: null, sectors: [], currentSectors: [], sectorColors: [],
-      currentStatus: 'In garage', lap: 0, tyreCompound: null
+      currentStatus: 'In garage', currentSectorStartedAt: null, lap: 0, tyreCompound: null
     }]));
     for (const event of practiceEvents) {
       const row = rows.get(String(event.driverId));
       if (!row) continue;
       if (event.type === 'pitExit') { row.currentStatus = 'Out lap'; row.tyreCompound = event.tyreCompound; row.lap = event.lap; }
-      if (event.type === 'lapStart') { row.currentStatus = 'Flying lap'; row.currentSectors = []; row.sectorColors = []; }
+      if (event.type === 'lapStart') { row.currentStatus = 'Flying lap'; row.currentSectors = []; row.sectorColors = []; row.currentSectorStartedAt = event.t; }
       if (event.type === 'sectorComplete') {
         const index = event.sector - 1;
         const personalBest = row.sectors[index];
         row.currentSectors[index] = event.sectorTime;
+        row.currentSectorStartedAt = event.t;
         row.sectorColors[index] = Number.isFinite(practiceFastestSectors[index]) && Math.abs(event.sectorTime - practiceFastestSectors[index]) < 1e-8
           ? 'purple' : !Number.isFinite(personalBest) || event.sectorTime < personalBest ? 'green' : 'yellow';
       }
@@ -2039,17 +2097,18 @@ export function Simulate() {
   ).filter(Number.isFinite)));
   const qualifyingLiveRows = qualifyingSession ? (() => {
     const rows = new Map(qualifyingSession.standings.map(row => [String(row.driver?.id), {
-      ...row,bestLap:Infinity,lastLap:null,sectors:[],currentSectors:[],sectorColors:[],tyreCompound:row.tyreCompound,currentStatus:'In garage'
+      ...row,bestLap:Infinity,lastLap:null,sectors:[],currentSectors:[],sectorColors:[],tyreCompound:row.tyreCompound,currentStatus:'In garage',currentSectorStartedAt:null
     }]));
     for (const event of qualifyingEvents) {
       const row = rows.get(String(event.driverId));
       if (!row) continue;
       if (event.type === 'pitExit') { row.currentStatus = 'Out lap'; row.tyreCompound = event.tyreCompound || row.tyreCompound; }
-      if (event.type === 'lapStart') { row.currentStatus = 'Flying lap'; row.currentSectors=[]; row.tyreCompound = event.tyreCompound || row.tyreCompound; }
+      if (event.type === 'lapStart') { row.currentStatus = 'Flying lap'; row.currentSectors=[]; row.currentSectorStartedAt=event.t; row.tyreCompound = event.tyreCompound || row.tyreCompound; }
       if (event.type === 'sectorComplete') {
         const index = event.sector - 1;
         const personalBest = row.sectors[index];
         row.currentSectors[index] = event.sectorTime;
+        row.currentSectorStartedAt=event.t;
         row.sectorColors[index] = Number.isFinite(qualifyingFastestSectors[index]) && Math.abs(event.sectorTime - qualifyingFastestSectors[index]) < 1e-8
           ? 'purple'
           : !Number.isFinite(personalBest) || event.sectorTime < personalBest ? 'green' : 'yellow';
@@ -2606,7 +2665,6 @@ export function Simulate() {
                   :qualifyingElapsed<red.t+red.addedSeconds?qualifyingSession.clockDuration-red.clock
                     :qualifyingSession.clockDuration-(qualifyingElapsed-red.addedSeconds);
               const redActive=Boolean(red&&qualifyingElapsed>=red.t&&qualifyingElapsed<red.t+red.addedSeconds);
-              const leader=qualifyingLiveRows.find(row=>Number.isFinite(row.bestLap));
               const completed=qualifyingElapsed>=qualifyingSession.duration;
               const dropStart=Math.max(0,qualifyingLiveRows.length-qualifyingSession.eliminated.length);
               const eliminatedIds=new Set(qualifyingSession.eliminated.map(row=>String(row.driver?.id)));
@@ -2625,30 +2683,15 @@ export function Simulate() {
                     :'Complete qualifying'}</button>}
                   {qualifyingSessionIsCurrent&&!completed&&<button type="button" className="qualifying-skip" onClick={skipQualifying}>Skip simulation</button>}
                 </div>
-                <div className="scroll"><table className="race-table qualifying-timing-table"><thead><tr><th>POS</th><th>DRIVER</th><th>BEST / Δ</th><th>GAP</th><th>SECTORS</th><th>TYRE</th><th>STATUS</th></tr></thead>
-                  <tbody>{qualifyingLiveRows.map((row,index)=>{
-                    const drop=qualifyingSession.eliminated.length>0&&index>=dropStart;
-                    const knockedOut=completed&&eliminatedIds.has(String(row.driver?.id));
-                    const sectors=row.currentStatus==='Flying lap'?row.currentSectors:row.sectors||[];
-                    const status=row.currentStatus==='In pit'?'In garage':row.currentStatus;
-                    const statusClass=status.toLowerCase().replaceAll(' ','-');
-                    const delta=Number.isFinite(row.lapDelta)?`${row.lapDelta>0?'+':''}${row.lapDelta.toFixed(3)}`:row.lapFlashKey?'NEW':'';
-                    const eliminationLine=index===dropStart-1&&qualifyingSession.eliminated.length>0;
-                    return <tr key={row.driver?.id} data-driver-id={row.driver?.id} data-flash-key={row.lapFlashKey||''} data-flash-kind={row.lapFlashKind||''}
-                      className={`${index===0&&leader?'leader':''} ${drop?'drop-zone elimination-row':''} ${eliminationLine?'elimination-line':''} ${knockedOut?'knocked-out':''}`}>
-                      <td className="position-cell">{index+1}{eliminationLine&&<span className="elimination-line-label">CUT</span>}</td>
-                      <td><span className="driver-result"><span className="team-logo">{row.team?.logo_normal&&<img src={row.team.logo_normal} alt="" />}</span><strong className={row.driver?.code?'driver-code':undefined}>{row.driver?.code||row.driver?.name}</strong></span>{knockedOut&&<span className="qualifying-out-badge">{qualifyingSession.session} OUT</span>}</td>
-                      <td><span className="qualifying-best-time">{formatTime(row.bestLap)}</span>{delta&&<small key={row.lapFlashKey||row.driver?.id} className={`qualifying-lap-delta ${row.lapDelta<0?'improved':row.lapDelta>0?'slower':''}`}>{delta}</small>}</td>
-                      <td>{index===0||!leader||!Number.isFinite(row.bestLap)?'—':`+${(row.bestLap-leader.bestLap).toFixed(3)}`}</td>
-                      <td className="qualifying-sector-stack">{[0,1,2].map(sector=>{
-                        const value=sectors[sector];
-                        const color=row.sectorColors?.[sector]||(Number.isFinite(value)&&Number.isFinite(qualifyingFastestSectors[sector])&&Math.abs(value-qualifyingFastestSectors[sector])<1e-8?'purple':Number.isFinite(value)?'green':'pending');
-                        return <span className={`qualifying-sector-row sector-${color}`} key={sector}><small>S{sector+1}</small><span>{Number.isFinite(value)?value.toFixed(3):'—'}</span></span>;
-                      })}</td>
-                      <td><span className={`qualifying-tyre ${row.tyreCompound||''}`}>{row.tyreCompound?.toUpperCase()||'—'}</span></td>
-                      <td><span className={`qualifying-status-chip ${statusClass}`}><i />{status}</span></td>
-                    </tr>;
-                  })}</tbody></table></div>
+                <LiveTimingCards
+                  rows={qualifyingLiveRows}
+                  fastestSectors={qualifyingFastestSectors}
+                  elapsed={qualifyingElapsed}
+                  qualifying
+                  dropStart={dropStart}
+                  eliminatedIds={eliminatedIds}
+                  completed={completed}
+                />
                 {completed&&<div className="qualifying-eliminations"><strong>{qualifyingSession.eliminated.length?`${qualifyingSession.eliminated.length} eliminated`:qualifyingSession.session.endsWith('3')?'Final session complete':'No eliminations'}</strong>
                   {qualifyingSession.eliminated.length>0&&<span>{qualifyingSession.eliminated.map((row,index)=>`P${row.sessionPosition} ${row.driver?.code||row.driver?.name}`).join(' · ')}</span>}
                 </div>}
@@ -2667,28 +2710,7 @@ export function Simulate() {
                 <label>Speed<select value={practiceSpeed} onChange={event => { const speed = Number(event.target.value); setPracticeSpeed(speed); setPracticeSimulation(current => current ? { ...current, speed } : current) }}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
                 {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, elapsed: current.duration, playing: false }))}>Skip to end</button>}
               </div>
-              <div className="scroll"><table className="race-table qualifying-timing-table practice-timing-table"><thead><tr><th>POS</th><th>DRIVER</th><th>BEST / Δ</th><th>GAP</th><th>SECTORS</th><th>TYRE</th><th>LAP</th><th>STATUS</th></tr></thead>
-                <tbody>{practiceLiveRows.map((row, index) => {
-                  const leader = practiceLiveRows.find(entry => Number.isFinite(entry.bestLap));
-                  const sectors = row.currentStatus === 'Flying lap' ? row.currentSectors : row.sectors;
-                  const status = row.currentStatus;
-                  const statusClass = status.toLowerCase().replaceAll(' ', '-');
-                  const delta = Number.isFinite(row.lapDelta) ? `${row.lapDelta > 0 ? '+' : ''}${row.lapDelta.toFixed(3)}` : row.lapFlashKey ? 'NEW' : '';
-                  return <tr key={row.driver?.id} data-driver-id={row.driver?.id} data-flash-key={row.lapFlashKey || ''} data-flash-kind={row.lapFlashKind || ''} className={index === 0 && leader ? 'leader' : ''}>
-                    <td className="position-cell">{Number.isFinite(row.bestLap) ? index + 1 : '—'}</td>
-                    <td><span className="driver-result"><span className="team-logo">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span><strong className={row.driver?.code ? 'driver-code' : undefined}>{row.driver?.code || row.driver?.name}</strong></span></td>
-                    <td><span className="qualifying-best-time">{formatTime(row.bestLap)}</span>{delta && <small key={row.lapFlashKey || row.driver?.id} className={`qualifying-lap-delta ${row.lapDelta < 0 ? 'improved' : row.lapDelta > 0 ? 'slower' : ''}`}>{delta}</small>}</td>
-                    <td>{!Number.isFinite(row.bestLap) || !leader || row === leader ? '—' : `+${(row.bestLap - leader.bestLap).toFixed(3)}`}</td>
-                    <td className="qualifying-sector-stack">{[0, 1, 2].map(sector => {
-                      const value = sectors?.[sector];
-                      const color = row.sectorColors?.[sector] || (Number.isFinite(value) && Number.isFinite(practiceFastestSectors[sector]) && Math.abs(value - practiceFastestSectors[sector]) < 1e-8 ? 'purple' : Number.isFinite(value) ? 'green' : 'pending');
-                      return <span className={`qualifying-sector-row sector-${color}`} key={sector}><small>S{sector + 1}</small><span>{Number.isFinite(value) ? value.toFixed(3) : '—'}</span></span>;
-                    })}</td>
-                    <td><span className={`qualifying-tyre ${row.tyreCompound || ''}`}>{row.tyreCompound?.toUpperCase() || '—'}</span></td>
-                    <td>{row.lap || '—'} / 5</td>
-                    <td><span className={`qualifying-status-chip ${statusClass}`}><i />{status}</span></td>
-                  </tr>;
-                })}</tbody></table></div>
+              <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} />
             </section>}
             <label className="strategy-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
             {reserveDriversEnabled && <section className="practice-substitution"><div><h4>Practice-only reserve substitutions</h4><p>Choose which team driver the assigned reserve replaces for practice sessions. Qualifying and races use the original grid.</p></div>
