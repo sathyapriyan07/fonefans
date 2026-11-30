@@ -2,6 +2,17 @@ import {useEffect,useState} from 'react';import {sb} from './supabase.js';import
 const RAT=['race','overtaking','speed','experience','qualifying','defence','overall','consistency','tyre_management','wet_weather','starts','braking','error_resistance','adaptability','racecraft'],CAR=['speed','race','overtaking','defence','performance','qualifying','reliability','straight_line_speed','aerodynamic_efficiency','high_speed_cornering','medium_speed_cornering','low_speed_cornering','downforce','mechanical_grip','traction','braking','tyre_preservation','fuel_efficiency','wet_performance','drs_effectiveness'];
 const n=k=>({k,t:'number'}),t=k=>({k,t:'text'}),img=k=>({k,t:'image'}),select=(k,options)=>({k,t:'select',options}),ref=(k,table,label='name')=>({k,t:'ref',table,label}),optionalBool=k=>({k,t:'optionalBool'});
 const T={
+ series:[t('name'),t('code'),{k:'description',t:'area'},t('logo_url'),t('banner_url'),t('category_type'),{k:'active',t:'bool'}],
+ championships:[ref('series_id','series'),t('name'),n('season_year'),t('championship_type'),{k:'regulations',t:'area'},t('status'),{k:'start_date',t:'date'},{k:'end_date',t:'date'}],
+ motorsport_classes:[ref('series_id','series'),t('name'),t('code'),{k:'description',t:'area'},{k:'active',t:'bool'}],
+ circuits:[t('name'),t('country'),t('location'),img('circuit_image_url'),n('length_km'),{k:'specifications',t:'area'},{k:'active',t:'bool'}],
+ race_entries:[ref('race_id','races'),ref('team_id','teams'),ref('car_id','cars','model'),t('entry_number'),ref('class_id','motorsport_classes','name'),n('grid_position'),{k:'driver_configuration',t:'area'},{k:'active',t:'bool'}],
+ motorsport_driver_lineups:[ref('championship_id','championships'),ref('team_id','teams'),ref('driver_id','drivers'),ref('car_id','cars','model'),n('season_year'),t('car_number'),t('role'),{k:'valid_from',t:'date'},{k:'valid_until',t:'date'}],
+ endurance_entries:[ref('race_id','races'),ref('team_id','teams'),ref('car_id','cars','model'),t('car_number'),ref('class_id','motorsport_classes','name'),t('manufacturer'),t('entry_name'),{k:'active',t:'bool'}],
+ endurance_entry_drivers:[ref('endurance_entry_id','endurance_entries','entry_name'),ref('driver_id','drivers'),select('driver_category',['bronze','silver','gold','platinum']),n('driver_order'),n('maximum_stint_duration_minutes')],
+ championship_standings:[ref('championship_id','championships'),ref('driver_id','drivers'),ref('team_id','teams'),ref('class_id','motorsport_classes','name'),n('points'),n('wins'),n('podiums'),n('poles'),n('position')],
+ motorsport_race_results:[ref('series_id','series'),ref('championship_id','championships'),ref('race_id','races'),t('session_type'),ref('class_id','motorsport_classes','name'),ref('driver_id','drivers'),ref('team_id','teams'),ref('car_id','cars','model'),n('position'),n('class_position'),n('points'),n('laps_completed'),n('total_time'),n('fastest_lap'),t('status'),{k:'retirement',t:'bool'}, {k:'result_snapshot',t:'area'}],
+ motorsport_simulation_snapshots:[ref('series_id','series'),ref('championship_id','championships'),ref('race_id','races'),t('name'),t('seed'),{k:'state',t:'area'}],
  drivers:[t('name'),t('code'),n('number'),{k:'bio',t:'area'},t('nationality'),img('nationality_logo'),t('jolpica_id')],
  driver_images:[ref('driver_id','drivers'),n('year'),img('pole_url'),img('grid_url'),img('card_url')],
  driver_ratings:[ref('driver_id','drivers'),...RAT.map(n)],
@@ -136,12 +147,14 @@ function Lineups(){const [year,setYear]=useState(new Date().getFullYear());const
 const ADMIN_GROUPS=[
  {label:'Overview',items:['dashboard']},
  {label:'Operations',items:['import','lineups']},
+ {label:'Multi-series',items:['series','championships','motorsport_classes','circuits','race_entries','motorsport_driver_lineups']},
+ {label:'Endurance',items:['endurance_entries','endurance_entry_drivers','championship_standings']},
  {label:'Drivers & teams',items:['drivers','driver_ratings','driver_images','teams','team_driver_lineups']},
  {label:'Cars & grids',items:['cars','grids','grid_entries']},
- {label:'Race data',items:['races','race_results']},
+ {label:'Race data',items:['races','race_results','motorsport_race_results','motorsport_simulation_snapshots']},
  {label:'Media',items:['tyre_images']}
 ];
-const ADMIN_LABELS={dashboard:'Dashboard',import:'Data imports',lineups:'Driver lineups',driver_ratings:'Driver ratings',driver_images:'Driver images',team_driver_lineups:'Team lineups',grid_entries:'Grid entries',race_results:'Race results',tyre_images:'Tyre images'};
+const ADMIN_LABELS={dashboard:'Dashboard',import:'Data imports',lineups:'Driver lineups',series:'Series',championships:'Championships',motorsport_classes:'Classes',circuits:'Multi-series circuits',race_entries:'Race entries',motorsport_driver_lineups:'Series lineups',endurance_entries:'Endurance entries',endurance_entry_drivers:'Endurance drivers',championship_standings:'Championship standings',motorsport_race_results:'Series race results',motorsport_simulation_snapshots:'Simulation snapshots',driver_ratings:'Driver ratings',driver_images:'Driver images',team_driver_lineups:'Team lineups',grid_entries:'Grid entries',race_results:'Race results',tyre_images:'Tyre images'};
 function AdminDashboard({onSelect}){
  const [counts,setCounts]=useState(null);const [error,setError]=useState('');
  useEffect(()=>{let active=true;

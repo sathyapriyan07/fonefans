@@ -85,6 +85,82 @@
  border-color:var(--line);
  box-shadow:0 12px 28px #0004;
 }
+.series-selector select{
+ min-height:36px;
+ border:1px solid var(--line);
+ background:var(--surface-control);
+ color:#fff;
+ font-size:.76rem;
+ font-weight:800;
+}
+.motorsport-series-grid,
+.motorsport-coming-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:14px;
+}
+.motorsport-series-card,
+.motorsport-coming-grid a{
+ display:grid;
+ gap:8px;
+ min-height:150px;
+ padding:18px;
+ border:1px solid var(--line);
+ border-top:4px solid var(--series-accent,#d3202f);
+ background:var(--surface);
+ color:var(--text);
+ text-decoration:none;
+}
+.motorsport-series-card h2,
+.motorsport-coming-grid strong{margin:0}
+.motorsport-series-card span,
+.motorsport-coming-grid span{color:var(--muted-text);font-size:.72rem}
+.motorsport-class-tabs{display:flex;gap:8px;margin-bottom:16px}
+.motorsport-class-tabs a{
+ padding:9px 12px;
+ border:1px solid var(--line);
+ color:var(--text);
+ text-decoration:none;
+}
+.series-breadcrumb,
+.series-simulation-controls,
+.endurance-header{
+ display:flex;
+ align-items:end;
+ flex-wrap:wrap;
+ gap:10px;
+ margin:12px 0;
+}
+.series-breadcrumb{align-items:center}
+.series-breadcrumb a{color:var(--text)}
+.series-simulation-controls label,
+.endurance-header label{display:grid;gap:5px}
+.series-simulation-controls button.active,
+.motorsport-class-tabs button.active{
+ background:var(--ink);
+ color:#fff;
+}
+.series-data-grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+ gap:12px;
+}
+.series-data-card{
+ min-height:130px;
+ padding:14px;
+ border:1px solid var(--line);
+ border-top:4px solid var(--series-accent,#d3202f);
+ background:var(--surface);
+}
+.series-data-card h2{margin:8px 0 4px;font-size:1.05rem}
+.series-data-kind{color:var(--muted-text);font-size:.68rem}
+.endurance-header>div{
+ min-width:120px;
+ padding:10px 12px;
+ border:1px solid var(--line);
+ background:var(--surface);
+}
+.endurance-header>div span,.endurance-header>div strong{display:block}
 @media (min-width:821px) and (max-width:1100px){
  .app-header{
   display:grid;
