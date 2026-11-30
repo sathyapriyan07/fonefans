@@ -2074,6 +2074,47 @@ th {
   font-variant-numeric: tabular-nums;
 }
 
+.practice-best-lap-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 10px 0;
+  padding: 9px 12px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 6px;
+  color: #f4f4f5;
+}
+
+.practice-best-lap-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.practice-best-lap-copy small {
+  color: #a1a1aa;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.practice-best-lap-copy strong {
+  overflow: hidden;
+  font-family: PitwallFutura, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.practice-best-lap-time {
+  flex: 0 0 auto;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .live-timing-cards {
   display: grid;
   gap: 10px;
@@ -2092,6 +2133,23 @@ th {
   background: transparent;
   color: #f4f4f5;
   transition: background-color 180ms ease, opacity 180ms ease;
+}
+
+.live-timing-cards.has-practice-leader {
+  padding-top: 24px;
+}
+
+.practice-leader-card {
+  overflow: visible;
+}
+
+.practice-leader-card .live-timing-card-top {
+  position: relative;
+  height: 38px;
+}
+
+.practice-leader-card .live-timing-card-status {
+  padding-right: 60px;
 }
 
 .live-timing-card.knocked-out {
@@ -2189,6 +2247,18 @@ th {
   text-align: right;
 }
 
+.live-timing-card-driver-image {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  flex: 0 0 60px;
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  object-position: top center;
+}
+
 .live-timing-card-sectors {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2235,6 +2305,11 @@ th {
   .live-timing-card-status { gap: 8px; }
   .live-timing-card-status-label { font-size: 0.56rem; }
   .live-timing-card-gap { min-width: 4.5ch; font-size: 0.64rem; }
+  .live-timing-cards.has-practice-leader { padding-top: 10px; }
+  .practice-leader-card .live-timing-card-status { padding-right: 46px; }
+  .live-timing-card-driver-image { flex-basis: 46px; width: 46px; height: 48px; }
+  .practice-best-lap-card { margin: 8px 8px 0; padding: 8px 9px; }
+  .practice-best-lap-time { font-size: 0.88rem; }
   .live-timing-card-sector-time { font-size: 0.7rem; }
   .live-timing-card-sector small { font-size: 0.48rem; }
 }

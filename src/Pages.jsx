@@ -471,9 +471,15 @@ function useQualifyingRowMotion() {
     previousRows.current = nextRows;
   });
 }
-function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, dropStart = 0, eliminatedIds = new Set(), completed = false }) {
+function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, practice = false, gridYear, dropStart = 0, eliminatedIds = new Set(), completed = false }) {
   const leader = rows.find(row => Number.isFinite(row.bestLap));
-  return <div className="live-timing-cards" role="list">
+  const leaderImage = practice && leader ? driverGridImage(leader.driver, gridYear) : null;
+  return <>
+    {practice && <div className="practice-best-lap-card" aria-live="polite">
+      <span className="practice-best-lap-copy"><small>BEST LAP</small><strong>{leader ? leader.driver?.name : 'Awaiting first completed lap'}</strong></span>
+      <strong className="practice-best-lap-time">{leader ? formatTime(leader.bestLap) : '—'}</strong>
+    </div>}
+    <div className={`live-timing-cards${leaderImage ? ' has-practice-leader' : ''}`} role="list">
     {rows.map((row, index) => {
       const sectors = row.currentStatus === 'Flying lap' ? row.currentSectors : row.sectors || [];
       const status = qualifying && row.currentStatus === 'In pit' ? 'In garage' : row.currentStatus;
@@ -487,7 +493,7 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, dr
 
       return <article
         key={row.driver?.id}
-        className={`live-timing-card${drop ? ' drop-zone' : ''}${knockedOut ? ' knocked-out' : ''}`}
+        className={`live-timing-card${drop ? ' drop-zone' : ''}${knockedOut ? ' knocked-out' : ''}${leaderImage && row === leader ? ' practice-leader-card' : ''}`}
         data-driver-id={row.driver?.id}
         data-flash-key={row.lapFlashKey || ''}
         data-flash-kind={row.lapFlashKind || ''}
@@ -502,7 +508,9 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, dr
           <div className="live-timing-card-status">
             <span className="live-timing-card-status-label">{status}</span>
             <span className={`live-timing-card-tyre ${row.tyreCompound || ''}`}>{tyreLetter(row.tyreCompound)}</span>
-            <strong className="live-timing-card-gap">{gap}</strong>
+            {leaderImage && row === leader
+              ? <img className="live-timing-card-driver-image" src={leaderImage} alt={`${name || 'Driver'} grid image`} />
+              : <strong className="live-timing-card-gap">{gap}</strong>}
           </div>
         </div>
         <div className="live-timing-card-sectors">
@@ -526,7 +534,8 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, dr
         </div>
       </article>;
     })}
-  </div>;
+    </div>
+  </>;
 }
 const CAR = CAR_OVERALL_ATTRIBUTES.map(attribute => attribute.key);
 const one = x => Array.isArray(x) ? x[0] : x;
@@ -2710,7 +2719,7 @@ export function Simulate() {
                 <label>Speed<select value={practiceSpeed} onChange={event => { const speed = Number(event.target.value); setPracticeSpeed(speed); setPracticeSimulation(current => current ? { ...current, speed } : current) }}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
                 {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, elapsed: current.duration, playing: false }))}>Skip to end</button>}
               </div>
-              <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} />
+              <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice gridYear={selectedRace?.year} />
             </section>}
             <label className="strategy-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
             {reserveDriversEnabled && <section className="practice-substitution"><div><h4>Practice-only reserve substitutions</h4><p>Choose which team driver the assigned reserve replaces for practice sessions. Qualifying and races use the original grid.</p></div>
