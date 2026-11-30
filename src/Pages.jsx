@@ -267,10 +267,10 @@ const broadcastTeamStyle = team => {
   const needsWhiteText = /alpine|williams/.test(normalizedName) || luminance === undefined || luminance < 0.18;
   return { '--standing-team-color': color, '--standing-text-color': needsWhiteText ? '#FFFFFF' : '#0A0A0A' };
 };
-function BroadcastPortrait({ src, name }) {
+function BroadcastPortrait({ src, name, className = '' }) {
   const [failed, setFailed] = useState(!src);
   useEffect(() => setFailed(!src), [src]);
-  return <span className="broadcast-driver-portrait">
+  return <span className={`broadcast-driver-portrait ${className}`.trim()}>
     {failed ? <svg viewBox="0 0 64 80" aria-hidden="true"><circle cx="32" cy="23" r="15" /><path d="M5 80c1-21 11-33 27-33s26 12 27 33z" /></svg> : <img src={src} alt={`${name} portrait`} onError={() => setFailed(true)} />}
   </span>;
 }
@@ -344,84 +344,37 @@ function SessionTransition({ entries, race, phaseLabel, fastestLap = Infinity, r
     <SessionPodium entries={entries} race={race} phaseLabel={phaseLabel} fastestLap={fastestLap} raceResult={raceResult} />
   </section>;
 }
-function BroadcastSessionClassification({ entries, race, phaseLabel, fastestLap, getPosition }) {
-  const isQualifying = phaseLabel.toLowerCase().includes('qualifying');
+function SessionResultBars({ entries, race, phaseLabel, fastestLap, getPosition }) {
   const classified = entries.map((entry, index) => {
     const rawPosition = getPosition(entry, index);
     const position = Number.isFinite(Number(rawPosition)) && Number(rawPosition) > 0 ? Number(rawPosition) : index + 1;
     return { entry, index, position };
   }).sort((a, b) => a.position - b.position || a.index - b.index);
-  const winner = classified[0];
-  if (!winner) return null;
+  if (!classified.length) return null;
 
-  const nameParts = (winner.entry.driver?.name || '').trim().split(/\s+/).filter(Boolean);
-  const winnerFirstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : '';
-  const winnerLastName = nameParts.length > 0 ? nameParts[nameParts.length - 1] : '—';
-  const winnerTeam = winner.entry.team || {};
-  let previousRound = winner.entry.round;
-
-  return <section className="broadcast-classification" aria-label={`${phaseLabel} final classification`}>
-    <header className="broadcast-classification-header">
-      <div className="broadcast-classification-location">
-        <span>{race?.country || 'GRAND PRIX'}</span>
-        <strong>{race?.circuit || race?.name || 'RACE CIRCUIT'}</strong>
-      </div>
-      <span className={`broadcast-classification-award${isQualifying ? ' qualifying-award' : ''}`}>
-        {isQualifying ? 'Pole Position' : `${phaseLabel} Classification`}
-      </span>
-    </header>
-    <article className="broadcast-classification-hero">
-      <div className="broadcast-classification-hero-rank"><strong>1<sup>ST</sup></strong></div>
-      <div className="broadcast-classification-hero-info">
-        {winnerFirstName && <span className="broadcast-classification-first-name">{winnerFirstName}</span>}
-        <div className="broadcast-classification-last-name">
-          {winner.entry.driver?.nationality_logo && <img src={winner.entry.driver.nationality_logo} alt={`${winner.entry.driver.nationality || 'Driver'} flag`} />}
-          <strong>{winnerLastName}</strong>
+  return <section className="session-result-bars" aria-label={`${phaseLabel} final classification`} role="list">
+    {classified.map(({ entry, index, position }) => {
+      const driver = entry.driver || {};
+      const team = entry.team || {};
+      const lastName = driver.name?.trim().split(/\s+/).pop()?.toUpperCase() || driver.code?.toUpperCase() || '—';
+      const isLeader = position === 1;
+      const gap = Number.isFinite(entry.bestLap) && Number.isFinite(fastestLap) && entry.bestLap > fastestLap
+        ? `+${(entry.bestLap - fastestLap).toFixed(3)}`
+        : '—';
+      return <article
+        className={`session-result-bar${isLeader ? ' session-result-bar-leader' : ''}`}
+        key={driver.id || `${position}-${index}`}
+        role="listitem"
+      >
+        <div className="session-result-bar-driver">
+          <strong className="session-result-bar-position">{position}</strong>
+          <span className="session-result-bar-team-logo">{team.logo_normal && <img src={team.logo_normal} alt="" />}</span>
+          <strong className="session-result-bar-last-name">{lastName}</strong>
         </div>
-        <div className="broadcast-classification-hero-meta">
-          <span className="broadcast-classification-team">
-            {winnerTeam.logo_normal && <img src={winnerTeam.logo_normal} alt="" />}
-            <strong>{winnerTeam.name || 'TEAM'}</strong>
-          </span>
-          <span className="broadcast-classification-hero-time"><small>{isQualifying ? 'POLE LAP' : 'SESSION BEST'}</small><strong>{formatTime(winner.entry.bestLap)}</strong></span>
-        </div>
-      </div>
-    </article>
-    <div className="broadcast-classification-list" role="list" aria-label={`${phaseLabel} classification positions`}>
-      {classified.slice(1).map(({ entry, index, position }) => {
-        const team = entry.team || {};
-        const parts = (entry.driver?.name || '').trim().split(/\s+/).filter(Boolean);
-        const firstName = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
-        const lastName = parts.length > 0 ? parts[parts.length - 1] : '—';
-        const round = String(entry.round || '').toUpperCase();
-        const hasKnockoutRound = isQualifying && /^(?:S?Q)[12]$/.test(round);
-        const showCutLine = hasKnockoutRound && previousRound && round !== String(previousRound).toUpperCase();
-        const gap = Number.isFinite(entry.bestLap) && Number.isFinite(fastestLap)
-          ? position === 1 || entry.bestLap <= fastestLap ? '—' : `+${(entry.bestLap - fastestLap).toFixed(3)}`
-          : '—';
-        previousRound = entry.round || previousRound;
-        return <Fragment key={entry.driver?.id || `${round}-${position}-${index}`}>
-          {showCutLine && <div className="broadcast-classification-cut-line"><span>{round} ELIMINATION</span></div>}
-          <article className="broadcast-classification-row" role="listitem">
-            <span className="broadcast-classification-rank"><strong>{position}</strong></span>
-            <div className="broadcast-classification-driver">
-              {entry.driver?.nationality_logo && <img className="broadcast-classification-flag" src={entry.driver.nationality_logo} alt={`${entry.driver.nationality || 'Driver'} flag`} />}
-              <span className="broadcast-classification-driver-name">
-                {firstName && <small>{firstName}</small>}
-                <strong>{lastName}</strong>
-              </span>
-            </div>
-            <span className="broadcast-classification-team">
-              {team.logo_normal && <img src={team.logo_normal} alt="" />}
-              <strong>{team.name || 'TEAM'}</strong>
-            </span>
-            <span className="broadcast-classification-times">
-              <strong>{gap}</strong>
-            </span>
-          </article>
-        </Fragment>;
-      })}
-    </div>
+        <strong className="session-result-bar-time">{isLeader ? formatTime(entry.bestLap) : gap}</strong>
+        {isLeader && <BroadcastPortrait className="session-result-bar-portrait" src={driverGridImage(driver, race?.year)} name={driver.name || 'Driver'} />}
+      </article>;
+    })}
   </section>;
 }
 function StartingGrid({ entries, race }) {
@@ -2853,8 +2806,8 @@ export function Simulate() {
             </>}
           </div>}
           {phaseResult && phase !== 'race' && phase !== 'sprint' && (isPractice || isQualifying
-            ? <div className="results-panel broadcast-classification-panel">
-              <BroadcastSessionClassification entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} fastestLap={fastestSessionLap} getPosition={getPosition} />
+            ? <div className="results-panel session-result-bars-panel">
+              <SessionResultBars entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} fastestLap={fastestSessionLap} getPosition={getPosition} />
             </div>
             : <div className="results-panel"><div className="section-title"><h3>{PHASE_LABELS[phase]} classification</h3><p>Session results</p></div>
               <div className="scroll"><table className="race-table session-classification-table"><thead><tr><th>POS</th><th>DRIVER</th><th>GAP</th><th>BEST LAP</th><th>CAR</th><th></th></tr></thead>
