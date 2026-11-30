@@ -1,3 +1,11 @@
+@font-face {
+  font-family: Formula1Broadcast;
+  src: url('/f1fonts/Formula1-Black.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
 .simulation-navigation .tabs button.on[aria-selected="true"] {
   position: relative;
   background: #252b31;
@@ -142,26 +150,28 @@
 
 .broadcast-standings-list {
   display: grid;
-  gap: 7px;
+  row-gap: 5px;
 }
 
 .broadcast-standing-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px;
-  gap: 7px;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 5px;
   min-width: 0;
-  height: 42px;
-  min-height: 42px;
+  height: 38px;
+  min-height: 38px;
+  font-style: normal !important;
+  transform: none !important;
 }
 
 .broadcast-standing-banner {
   position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 72px;
+  grid-template-columns: 52px minmax(0, 1fr) 48px;
   align-items: stretch;
   min-width: 0;
-  height: 42px;
-  min-height: 42px;
+  height: 38px;
+  min-height: 38px;
   overflow: hidden;
   isolation: isolate;
   background: var(--standing-team-color, #69737a);
@@ -180,9 +190,8 @@
 }
 
 .broadcast-standing-logo img {
-  width: 66px;
-  height: 70px;
-  margin: -5px 0;
+  width: 48px;
+  height: 34px;
   object-fit: contain;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 18%));
 }
@@ -197,42 +206,48 @@
   z-index: 1;
   display: grid;
   align-content: center;
+  justify-items: center;
   min-width: 0;
   padding: 4px;
+  text-align: center;
 }
 
 .broadcast-standing-name {
   min-width: 0;
   overflow-wrap: anywhere;
+  font-family: Formula1Broadcast, sans-serif;
   font-size: 1.125rem;
-  font-style: normal;
+  font-style: normal !important;
   font-weight: 900;
   letter-spacing: -0.02em;
   line-height: 1.05;
   text-transform: uppercase;
+  transform: none !important;
   -webkit-text-stroke: 0.25px currentColor;
 }
 
 .broadcast-standing-stats {
   display: flex;
   grid-column: 1 / -1;
+  justify-content: center;
   gap: 5px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding-top: 2px;
 }
 
 .broadcast-standing-stats span {
-  padding: 2px 6px;
+  padding: 1px 5px;
   border: 1px solid currentColor;
   border-radius: 2px;
-  font-size: 0.57rem;
+  font-size: 0.5rem;
   font-weight: 600;
   line-height: 1.2;
   opacity: 0.88;
+  white-space: nowrap;
 }
 
 .broadcast-standing-stats span strong {
-  font-size: 0.65rem;
+  font-size: 0.56rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -242,7 +257,7 @@
   display: grid;
   align-self: end;
   width: 48px;
-  height: 42px;
+  height: 38px;
   place-items: end center;
   justify-self: end;
   overflow: hidden;
@@ -251,14 +266,15 @@
 .broadcast-driver-portrait img {
   display: block;
   width: 48px;
-  height: 100%;
+  height: calc(100% + 3px);
   object-fit: cover;
   object-position: top center;
+  transform: translateY(-3px);
 }
 
 .broadcast-driver-portrait svg {
-  width: 52px;
-  height: 64px;
+  width: 34px;
+  height: 38px;
   fill: currentColor;
   opacity: 0.75;
 }
@@ -267,62 +283,27 @@
   display: grid;
   place-items: center;
   min-width: 0;
-  height: 42px;
-  min-height: 42px;
+  height: 38px;
+  min-height: 38px;
   background: #fff;
   color: #0a0a0a;
   text-align: center;
 }
 
 .broadcast-standing-points > strong {
-  font-size: 1.5rem;
+  font-family: Formula1Broadcast, sans-serif;
+  font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
   line-height: 1.1;
-  font-style: normal;
+  font-style: normal !important;
   text-transform: none;
+  transform: none !important;
   -webkit-text-stroke: 0.25px currentColor;
 }
 
 .constructor-standing-card .broadcast-standing-banner {
-  grid-template-columns: 64px minmax(0, 1fr);
-}
-
-.constructor-standing-card .broadcast-standing-copy {
-  padding-right: 126px;
-}
-
-.broadcast-team-car {
-  position: absolute;
-  z-index: 0;
-  right: 7px;
-  bottom: 0;
-  display: grid;
-  width: 122px;
-  height: 42px;
-  align-items: end;
-  justify-items: end;
-  overflow: hidden;
-}
-
-.broadcast-team-car svg,
-.broadcast-team-car img {
-  position: absolute;
-  right: 0;
-  bottom: 2px;
-  width: 118px;
-  height: 38px;
-  object-fit: contain;
-  object-position: right bottom;
-}
-
-.broadcast-team-car svg {
-  fill: var(--standing-text-color, #fff);
-  opacity: 0.85;
-}
-
-.broadcast-team-car img {
-  z-index: 1;
+  grid-template-columns: 52px minmax(0, 1fr);
 }
 
 .broadcast-standings-empty {
@@ -416,15 +397,15 @@
   }
 
   .broadcast-standing-card {
-    grid-template-columns: minmax(0, 1fr) 64px;
-    gap: 6px;
-    height: 42px;
-    min-height: 42px;
+    grid-template-columns: minmax(0, 1fr) 60px;
+    gap: 5px;
+    height: 38px;
+    min-height: 38px;
   }
 
   .broadcast-standing-banner {
-    height: 42px;
-    min-height: 42px;
+    height: 38px;
+    min-height: 38px;
   }
 
   .broadcast-standing-banner {
@@ -432,8 +413,8 @@
   }
 
   .broadcast-standing-logo img {
-    width: 56px;
-    height: 64px;
+    width: 48px;
+    height: 34px;
   }
 
   .broadcast-standing-copy {
@@ -445,46 +426,36 @@
   }
 
   .broadcast-standing-stats {
-    gap: 3px;
+    gap: 2px;
   }
 
   .broadcast-standing-stats span {
-    padding: 2px 4px;
-    font-size: 0.5rem;
+    padding: 1px 3px;
+    font-size: 0.44rem;
   }
 
   .broadcast-standing-stats span strong {
-    font-size: 0.56rem;
+    font-size: 0.5rem;
   }
 
   .broadcast-driver-portrait {
     width: 48px;
-    height: 42px;
+    height: 38px;
+  }
+
+  .broadcast-standing-points {
+    height: 38px;
+    min-height: 38px;
   }
 
   .broadcast-standing-points > strong {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
 
   .constructor-standing-card .broadcast-standing-banner {
     grid-template-columns: 52px minmax(0, 1fr);
   }
 
-  .constructor-standing-card .broadcast-standing-copy {
-    padding-right: 92px;
-  }
-
-  .broadcast-team-car {
-    right: 3px;
-    width: 92px;
-    height: 42px;
-  }
-
-  .broadcast-team-car svg,
-  .broadcast-team-car img {
-    width: 90px;
-    height: 38px;
-  }
 }
 
 .broadcast-standing-card[data-team-name*="mclaren"] .broadcast-standing-logo img {
@@ -493,6 +464,14 @@
 
 .broadcast-standing-card[data-team-name*="audi"] .broadcast-standing-logo img {
   filter: brightness(0) invert(1);
+}
+
+.broadcast-standing-card[data-team-name*="williams"] .broadcast-standing-logo img {
+  filter: brightness(0) invert(1);
+}
+
+.broadcast-standing-card[data-team-name*="racing bulls"] .broadcast-standing-logo img {
+  filter: brightness(0) saturate(100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

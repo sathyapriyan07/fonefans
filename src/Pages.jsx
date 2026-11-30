@@ -1880,7 +1880,6 @@ export function Simulate() {
   const seasonRacesCompleted = Boolean(grid && races.data?.length && races.data.every(race => savedSeason.some(result => String(result.raceId) === String(race.id) && result.raceResults.length > 0)));
   const upcomingRace = races.data?.find(race => Number(race.year) === Number(grid?.year) && !savedSeason.some(result => String(result.raceId) === String(race.id) && result.raceResults.length > 0));
   const seasonStandings = calculateStandings(savedSeason, entries);
-  const seasonCarByTeam = new Map(entries.filter(entry => entry.c?.image_url).map(entry => [String(entry.team.id), entry.c]));
   const seasonDriverById = new Map(entries.map(entry => [String(entry.driver.id), entry.driver]));
   const phase = phases[Math.min(phaseIndex, phases.length - 1)];
   const mandatoryDryTyreCompounds = requiresMandatoryDryTyreCompounds(selectedRace || {}, phase === 'race' ? 'race' : 'sprint', weatherMode);
@@ -2378,7 +2377,6 @@ export function Simulate() {
           <h4 id="constructor-standings-title">Constructors</h4>
           <div className="broadcast-standings-list" role="list">
             {seasonStandings.teams.map(row => {
-              const teamCar = seasonCarByTeam.get(String(row.id));
               return <article className="broadcast-standing-card constructor-standing-card" key={row.id} role="listitem" style={broadcastTeamStyle(row)} data-detailed={detailedStandings} data-team-name={row.name?.toLowerCase() || ''}>
                 <div className="broadcast-standing-banner">
                   <span className="broadcast-standing-logo">
@@ -2392,10 +2390,6 @@ export function Simulate() {
                       <span><strong>{row.poles}</strong> Poles</span>
                     </div>}
                   </div>
-                  <span className="broadcast-team-car">
-                    <svg viewBox="0 0 180 72" aria-hidden="true"><path d="M12 48h11l13-18 25-6 28-14 40 2 22 17 20 5 5 14h-13a16 16 0 0 0-31 0H63a16 16 0 0 0-31 0H12z" /><path d="m70 27 20-12 30 1 17 13z" /></svg>
-                    {teamCar?.image_url && <img src={teamCar.image_url} alt={`${grid.year} ${row.name} ${teamCar.model}`} loading="lazy" onError={event => { event.currentTarget.hidden = true }} />}
-                  </span>
                 </div>
                 <div className="broadcast-standing-points"><strong>{row.points}</strong></div>
               </article>;
