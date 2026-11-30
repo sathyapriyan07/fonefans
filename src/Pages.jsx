@@ -344,17 +344,6 @@ function SessionTransition({ entries, race, phaseLabel, fastestLap = Infinity, r
     <SessionPodium entries={entries} race={race} phaseLabel={phaseLabel} fastestLap={fastestLap} raceResult={raceResult} />
   </section>;
 }
-function ClassificationPortrait({ src, name }) {
-  const [failed, setFailed] = useState(!src);
-  useEffect(() => setFailed(!src), [src]);
-  return <div className="broadcast-classification-portrait">
-    {failed ? <svg viewBox="0 0 100 120" aria-hidden="true">
-      <path d="M18 104V57C18 33 32 14 51 14s32 18 32 42v48z" />
-      <path d="M28 52c0-16 10-28 23-28s22 12 22 28v8H28z" className="helmet-visor" />
-      <path d="M11 111c3-14 16-22 39-22s36 8 39 22z" />
-    </svg> : <img src={src} alt={`${name} portrait`} onError={() => setFailed(true)} />}
-  </div>;
-}
 function BroadcastSessionClassification({ entries, race, phaseLabel, fastestLap, getPosition }) {
   const isQualifying = phaseLabel.toLowerCase().includes('qualifying');
   const classified = entries.map((entry, index) => {
@@ -369,7 +358,6 @@ function BroadcastSessionClassification({ entries, race, phaseLabel, fastestLap,
   const winnerFirstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : '';
   const winnerLastName = nameParts.length > 0 ? nameParts[nameParts.length - 1] : '—';
   const winnerTeam = winner.entry.team || {};
-  const portrait = driverSeasonImage(winner.entry.driver, race?.year);
   let previousRound = winner.entry.round;
 
   return <section className="broadcast-classification" aria-label={`${phaseLabel} final classification`}>
@@ -382,9 +370,8 @@ function BroadcastSessionClassification({ entries, race, phaseLabel, fastestLap,
         {isQualifying ? 'Pole Position' : `${phaseLabel} Classification`}
       </span>
     </header>
-    <article className="broadcast-classification-hero" style={{ '--classification-team-color': winnerTeam.color || '#0d6e9b' }}>
+    <article className="broadcast-classification-hero">
       <div className="broadcast-classification-hero-rank"><strong>1<sup>ST</sup></strong></div>
-      <ClassificationPortrait src={portrait} name={winner.entry.driver?.name || 'Driver'} />
       <div className="broadcast-classification-hero-info">
         {winnerFirstName && <span className="broadcast-classification-first-name">{winnerFirstName}</span>}
         <div className="broadcast-classification-last-name">
@@ -415,7 +402,7 @@ function BroadcastSessionClassification({ entries, race, phaseLabel, fastestLap,
         previousRound = entry.round || previousRound;
         return <Fragment key={entry.driver?.id || `${round}-${position}-${index}`}>
           {showCutLine && <div className="broadcast-classification-cut-line"><span>{round} ELIMINATION</span></div>}
-          <article className="broadcast-classification-row" role="listitem" style={{ '--classification-team-color': team.color || '#0d6e9b' }}>
+          <article className="broadcast-classification-row" role="listitem">
             <span className="broadcast-classification-rank"><strong>{position}</strong></span>
             <div className="broadcast-classification-driver">
               {entry.driver?.nationality_logo && <img className="broadcast-classification-flag" src={entry.driver.nationality_logo} alt={`${entry.driver.nationality || 'Driver'} flag`} />}
@@ -429,8 +416,7 @@ function BroadcastSessionClassification({ entries, race, phaseLabel, fastestLap,
               <strong>{team.name || 'TEAM'}</strong>
             </span>
             <span className="broadcast-classification-times">
-              <strong>{formatTime(entry.bestLap)}</strong>
-              <small>{gap}</small>
+              <strong>{gap}</strong>
             </span>
           </article>
         </Fragment>;
