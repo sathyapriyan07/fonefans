@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { sb } from './supabase.js'; import { activateDriverBoost, advanceRaceIfRunning, advanceRaceLap, applyDriverPerformanceBoosts, applyPracticeSubstitutions, applyTeamPerformanceBoosts, calculateStandings, calculateTeammateHeadToHead, createRaceState, getBestCareerPositions, getCareerChampionships, getCareerRecords, getCareerStats, getClassification, getTeamCareerStats, getWeekendAwards, getWeekendPhases, practice, requiresMandatoryDryTyreCompounds, setDriverRaceAdjustments, setPitInstruction, setTeamRaceAdjustments, simulateQualifyingWeekend } from './sim.js';
 import './liveTiming.css';
 import './dashboard.css';
@@ -342,6 +342,100 @@ function SessionTransition({ entries, race, phaseLabel, fastestLap = Infinity, r
       {awards.driverOfTheDay && <span><i className="race-award-badge driver-of-the-day">Driver of the day</i><strong>{awards.driverOfTheDay.driver?.name || '—'} · +{awards.driverOfTheDay.placesGained} places</strong></span>}
     </div>}
     <SessionPodium entries={entries} race={race} phaseLabel={phaseLabel} fastestLap={fastestLap} raceResult={raceResult} />
+  </section>;
+}
+function ClassificationPortrait({ src, name }) {
+  const [failed, setFailed] = useState(!src);
+  useEffect(() => setFailed(!src), [src]);
+  return <div className="broadcast-classification-portrait">
+    {failed ? <svg viewBox="0 0 100 120" aria-hidden="true">
+      <path d="M18 104V57C18 33 32 14 51 14s32 18 32 42v48z" />
+      <path d="M28 52c0-16 10-28 23-28s22 12 22 28v8H28z" className="helmet-visor" />
+      <path d="M11 111c3-14 16-22 39-22s36 8 39 22z" />
+    </svg> : <img src={src} alt={`${name} portrait`} onError={() => setFailed(true)} />}
+  </div>;
+}
+function BroadcastSessionClassification({ entries, race, phaseLabel, fastestLap, getPosition }) {
+  const isQualifying = phaseLabel.toLowerCase().includes('qualifying');
+  const classified = entries.map((entry, index) => {
+    const rawPosition = getPosition(entry, index);
+    const position = Number.isFinite(Number(rawPosition)) && Number(rawPosition) > 0 ? Number(rawPosition) : index + 1;
+    return { entry, index, position };
+  }).sort((a, b) => a.position - b.position || a.index - b.index);
+  const winner = classified[0];
+  if (!winner) return null;
+
+  const nameParts = (winner.entry.driver?.name || '').trim().split(/\s+/).filter(Boolean);
+  const winnerFirstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : '';
+  const winnerLastName = nameParts.length > 0 ? nameParts[nameParts.length - 1] : '—';
+  const winnerTeam = winner.entry.team || {};
+  const portrait = driverSeasonImage(winner.entry.driver, race?.year);
+  let previousRound = winner.entry.round;
+
+  return <section className="broadcast-classification" aria-label={`${phaseLabel} final classification`}>
+    <header className="broadcast-classification-header">
+      <div className="broadcast-classification-location">
+        <span>{race?.country || 'GRAND PRIX'}</span>
+        <strong>{race?.circuit || race?.name || 'RACE CIRCUIT'}</strong>
+      </div>
+      <span className={`broadcast-classification-award${isQualifying ? ' qualifying-award' : ''}`}>
+        {isQualifying ? 'Pole Position' : `${phaseLabel} Classification`}
+      </span>
+    </header>
+    <article className="broadcast-classification-hero" style={{ '--classification-team-color': winnerTeam.color || '#0d6e9b' }}>
+      <div className="broadcast-classification-hero-rank"><strong>1<sup>ST</sup></strong></div>
+      <ClassificationPortrait src={portrait} name={winner.entry.driver?.name || 'Driver'} />
+      <div className="broadcast-classification-hero-info">
+        {winnerFirstName && <span className="broadcast-classification-first-name">{winnerFirstName}</span>}
+        <div className="broadcast-classification-last-name">
+          {winner.entry.driver?.nationality_logo && <img src={winner.entry.driver.nationality_logo} alt={`${winner.entry.driver.nationality || 'Driver'} flag`} />}
+          <strong>{winnerLastName}</strong>
+        </div>
+        <div className="broadcast-classification-hero-meta">
+          <span className="broadcast-classification-team">
+            {winnerTeam.logo_normal && <img src={winnerTeam.logo_normal} alt="" />}
+            <strong>{winnerTeam.name || 'TEAM'}</strong>
+          </span>
+          <span className="broadcast-classification-hero-time"><small>{isQualifying ? 'POLE LAP' : 'SESSION BEST'}</small><strong>{formatTime(winner.entry.bestLap)}</strong></span>
+        </div>
+      </div>
+    </article>
+    <div className="broadcast-classification-list" role="list" aria-label={`${phaseLabel} classification positions`}>
+      {classified.slice(1).map(({ entry, index, position }) => {
+        const team = entry.team || {};
+        const parts = (entry.driver?.name || '').trim().split(/\s+/).filter(Boolean);
+        const firstName = parts.length > 1 ? parts.slice(0, -1).join(' ') : '';
+        const lastName = parts.length > 0 ? parts[parts.length - 1] : '—';
+        const round = String(entry.round || '').toUpperCase();
+        const hasKnockoutRound = isQualifying && /^(?:S?Q)[12]$/.test(round);
+        const showCutLine = hasKnockoutRound && previousRound && round !== String(previousRound).toUpperCase();
+        const gap = Number.isFinite(entry.bestLap) && Number.isFinite(fastestLap)
+          ? position === 1 || entry.bestLap <= fastestLap ? '—' : `+${(entry.bestLap - fastestLap).toFixed(3)}`
+          : '—';
+        previousRound = entry.round || previousRound;
+        return <Fragment key={entry.driver?.id || `${round}-${position}-${index}`}>
+          {showCutLine && <div className="broadcast-classification-cut-line"><span>{round} ELIMINATION</span></div>}
+          <article className="broadcast-classification-row" role="listitem" style={{ '--classification-team-color': team.color || '#0d6e9b' }}>
+            <span className="broadcast-classification-rank"><strong>{position}</strong></span>
+            <div className="broadcast-classification-driver">
+              {entry.driver?.nationality_logo && <img className="broadcast-classification-flag" src={entry.driver.nationality_logo} alt={`${entry.driver.nationality || 'Driver'} flag`} />}
+              <span className="broadcast-classification-driver-name">
+                {firstName && <small>{firstName}</small>}
+                <strong>{lastName}</strong>
+              </span>
+            </div>
+            <span className="broadcast-classification-team">
+              {team.logo_normal && <img src={team.logo_normal} alt="" />}
+              <strong>{team.name || 'TEAM'}</strong>
+            </span>
+            <span className="broadcast-classification-times">
+              <strong>{formatTime(entry.bestLap)}</strong>
+              <small>{gap}</small>
+            </span>
+          </article>
+        </Fragment>;
+      })}
+    </div>
   </section>;
 }
 function StartingGrid({ entries, race }) {
@@ -2741,17 +2835,20 @@ export function Simulate() {
               {!!raceState.events.length && <div className="race-events"><h3>Race control</h3>{raceState.events.slice(-6).reverse().map((event, index) => <p key={`${event.type}-${event.lap}-${index}`}><strong>L{event.lap}</strong> · {event.type.replaceAll('_', ' ')}{event.reason ? ` — ${event.reason}` : ''}</p>)}</div>}
             </>}
           </div>}
-          {phaseResult && phase !== 'race' && phase !== 'sprint' && <div className="results-panel"><div className="section-title"><h3>{PHASE_LABELS[phase]} classification</h3><p>{isPractice ? 'Practice pace' : isQualifying ? 'Starting grid' : 'Session results'}</p></div>
-            {(isPractice || isQualifying) && <SessionTransition entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} fastestLap={fastestSessionLap} />}
-            <div className={`scroll ${isPractice ? 'practice-classification-scroll' : isQualifying ? 'qualifying-classification-scroll' : ''}`}><table className={`race-table session-classification-table ${isPractice ? 'practice-classification-table' : ''} ${isQualifying ? 'qualifying-classification-table' : ''}`}><thead><tr><th>POS</th><th>DRIVER</th><th>GAP</th>{!isPractice && !isQualifying && <><th>BEST LAP</th><th>CAR</th></>}<th></th></tr></thead>
-              <tbody>{phaseResult.map((entry, index) => {
-                const gap = Number.isFinite(entry.bestLap) && Number.isFinite(fastestSessionLap) && entry.bestLap > fastestSessionLap ? `+${(entry.bestLap - fastestSessionLap).toFixed(3)}` : '—';
-                return <tr key={`${entry.driver.id}-${index}`} className={index === 0 ? 'leader' : ''}>
-                  <td className="position-cell">{getPosition(entry, index)}</td><td><span className="driver-result"><span className="team-logo">{entry.team.logo_normal && <img src={entry.team.logo_normal} alt={`${entry.team.name} logo`} />}</span><strong>{entry.driver.name.trim().split(/\s+/).pop()?.toUpperCase() || '—'}</strong></span></td>
-                  <td>{gap}</td>{!isPractice && !isQualifying && <><td>{formatTime(entry.bestLap)}</td><td>{entry.cars?.model || entry.c.model || '—'}</td></>}<td className="driver-grid-image-cell">{driverGridImage(entry.driver, selectedRace?.year) && <img className="driver-grid-image" src={driverGridImage(entry.driver, selectedRace?.year)} alt={`${entry.driver.name} grid image`} />}</td>
-                </tr>
-              })}</tbody></table></div>
-          </div>}
+          {phaseResult && phase !== 'race' && phase !== 'sprint' && (isPractice || isQualifying
+            ? <div className="results-panel broadcast-classification-panel">
+              <BroadcastSessionClassification entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} fastestLap={fastestSessionLap} getPosition={getPosition} />
+            </div>
+            : <div className="results-panel"><div className="section-title"><h3>{PHASE_LABELS[phase]} classification</h3><p>Session results</p></div>
+              <div className="scroll"><table className="race-table session-classification-table"><thead><tr><th>POS</th><th>DRIVER</th><th>GAP</th><th>BEST LAP</th><th>CAR</th><th></th></tr></thead>
+                <tbody>{phaseResult.map((entry, index) => {
+                  const gap = Number.isFinite(entry.bestLap) && Number.isFinite(fastestSessionLap) && entry.bestLap > fastestSessionLap ? `+${(entry.bestLap - fastestSessionLap).toFixed(3)}` : '—';
+                  return <tr key={`${entry.driver.id}-${index}`} className={index === 0 ? 'leader' : ''}>
+                    <td className="position-cell">{getPosition(entry, index)}</td><td><span className="driver-result"><span className="team-logo">{entry.team.logo_normal && <img src={entry.team.logo_normal} alt={`${entry.team.name} logo`} />}</span><strong>{entry.driver.name.trim().split(/\s+/).pop()?.toUpperCase() || '—'}</strong></span></td>
+                    <td>{gap}</td><td>{formatTime(entry.bestLap)}</td><td>{entry.cars?.model || entry.c.model || '—'}</td><td className="driver-grid-image-cell">{driverGridImage(entry.driver, selectedRace?.year) && <img className="driver-grid-image" src={driverGridImage(entry.driver, selectedRace?.year)} alt={`${entry.driver.name} grid image`} />}</td>
+                  </tr>
+                })}</tbody></table></div>
+            </div>)}
         </>}
       </>}
     </>}
