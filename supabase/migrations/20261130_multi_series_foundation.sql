@@ -73,19 +73,6 @@ on conflict (series_id, code) do update set
   name = excluded.name,
   active = true;
 
--- Preserve existing records as F1 without duplicating or rewriting them.
-do $$
-declare f1_id bigint;
-begin
-  select id into f1_id from public.series where code = 'F1';
-  if f1_id is not null then
-    update public.drivers set series_id = f1_id where series_id is null;
-    update public.teams set series_id = f1_id where series_id is null;
-    update public.cars set series_id = f1_id where series_id is null;
-    update public.races set series_id = f1_id where series_id is null;
-  end if;
-end $$;
-
 alter table public.drivers
   add column if not exists series_id bigint references public.series on delete set null,
   add column if not exists nationality_flag text,
@@ -174,6 +161,20 @@ alter table public.race_results
   add column if not exists championship_id bigint references public.championships on delete set null,
   add column if not exists class_id bigint references public.motorsport_classes on delete set null,
   add column if not exists result_snapshot jsonb;
+
+-- Preserve existing records as F1 without duplicating or rewriting them.
+do $$
+declare f1_id bigint;
+begin
+  select id into f1_id from public.series where code = 'F1';
+  if f1_id is not null then
+    update public.drivers set series_id = f1_id where series_id is null;
+    update public.teams set series_id = f1_id where series_id is null;
+    update public.cars set series_id = f1_id where series_id is null;
+    update public.races set series_id = f1_id where series_id is null;
+    update public.race_results set series_id = f1_id where series_id is null;
+  end if;
+end $$;
 
 create table if not exists public.endurance_entries (
   id bigserial primary key,

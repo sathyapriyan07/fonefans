@@ -1,37 +1,5 @@
-@font-face {
-  font-family: 'Titillium Web';
-  src: url('/TitilliumWeb-Regular.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Titillium Web';
-  src: url('/TitilliumWeb-SemiBold.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Titillium Web';
-  src: url('/TitilliumWeb-Bold.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: TimingSurname;
-  src: url('/c6e2547e6fd7e039-s.p.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-}
-
 :root {
-  font-family: 'Titillium Web', sans-serif;
+  font-family: PitwallFutura, sans-serif;
   font-synthesis: none;
   color-scheme: dark;
   --ink: #171b1f;
@@ -114,11 +82,11 @@
 }
 
 .race-live .live-timing-table .live-driver-name > span:first-child {
-  font-family: DriverCode, Formula1, sans-serif;
+  font-family: PitwallFutura, sans-serif;
 }
 
 .race-live .live-timing-table .live-driver-surname {
-  font-family: TimingSurname, 'Titillium Web', sans-serif;
+  font-family: PitwallFutura, sans-serif;
 }
 
 * {
@@ -135,7 +103,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--text);
-  font: 400 15px/1.5 'Titillium Web', sans-serif;
+  font: 400 15px/1.5 PitwallFutura, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -147,7 +115,7 @@ body {
 h1,
 h2,
 .app-brand {
-  font-family: Formula1, 'Titillium Web', sans-serif;
+  font-family: PitwallFutura, sans-serif;
   font-weight: 700;
 }
 
@@ -168,7 +136,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Titillium Web', sans-serif;
+  font-family: PitwallFutura, sans-serif;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -191,7 +159,7 @@ button,
 select,
 input,
 textarea {
-  font-family: 'Titillium Web', sans-serif;
+  font-family: PitwallFutura, sans-serif;
 }
 
 button,

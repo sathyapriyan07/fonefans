@@ -1,6 +1,6 @@
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .app-header{position:relative;z-index:20;display:flex;align-items:center;gap:18px;min-height:72px;padding:12px 24px;background:var(--ink);border-bottom:4px solid var(--red);color:#fff}
-.app-brand{flex:0 0 auto;color:#fff;text-decoration:none;font-family:Formula1,sans-serif;font-size:1.55rem;font-weight:900}
+.app-brand{flex:0 0 auto;color:#fff;text-decoration:none;font-family:PitwallFutura,sans-serif;font-size:1.55rem;font-weight:900}
 .primary-nav{display:flex;align-items:center;gap:4px;min-width:0}
 .nav-section{position:relative}
 .nav-section>summary{padding:9px 10px;color:#c5c9cc;font-size:.78rem;font-weight:700;white-space:nowrap;cursor:pointer;list-style:none}
