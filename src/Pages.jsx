@@ -240,6 +240,40 @@ const driverGridImage = (driver, year) => {
   const image = images.find(item => Number(item.year) === Number(year) && item.grid_url) || [...images].filter(item => item.grid_url).sort((a, b) => b.year - a.year)[0];
   return image?.grid_url;
 };
+const BROADCAST_TEAM_COLORS = {
+  alpine: '#0093CC',
+  audi: '#F50537',
+  'aston martin': '#229971',
+  cadillac: '#D5D8DB',
+  ferrari: '#E8002D',
+  haas: '#B6BABD',
+  mclaren: '#FF8000',
+  mercedes: '#27F4D2',
+  'racing bulls': '#D9E1E8',
+  'red bull': '#1E255E',
+  williams: '#005AFF'
+};
+const broadcastTeamStyle = team => {
+  const name = team?.name || '';
+  const normalizedName = name.toLowerCase();
+  const fallbackColor = Object.entries(BROADCAST_TEAM_COLORS).find(([teamName]) => normalizedName.includes(teamName))?.[1];
+  const color = team?.color || fallbackColor || '#69737A';
+  const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+  const channels = hex ? (hex.length === 3 ? hex.split('').map(value => parseInt(value + value, 16)) : hex.match(/.{2}/g).map(value => parseInt(value, 16))) : null;
+  const luminance = channels?.reduce((sum, channel, index) => {
+    const value = channel / 255;
+    return sum + [0.2126, 0.7152, 0.0722][index] * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const needsWhiteText = /alpine|williams/.test(normalizedName) || luminance === undefined || luminance < 0.18;
+  return { '--standing-team-color': color, '--standing-text-color': needsWhiteText ? '#FFFFFF' : '#0A0A0A' };
+};
+function BroadcastPortrait({ src, name }) {
+  const [failed, setFailed] = useState(!src);
+  useEffect(() => setFailed(!src), [src]);
+  return <span className="broadcast-driver-portrait">
+    {failed ? <svg viewBox="0 0 64 80" aria-hidden="true"><circle cx="32" cy="23" r="15" /><path d="M5 80c1-21 11-33 27-33s26 12 27 33z" /></svg> : <img src={src} alt={`${name} portrait`} onError={() => setFailed(true)} />}
+  </span>;
+}
 function SessionPodium({ entries, race, phaseLabel, fastestLap = Infinity, raceResult = false }) {
   const podium = raceResult ? entries.filter(entry => !entry.retired).slice(0, 3) : entries.slice(0, 3);
   const leader = entries.find(entry => Number(entry.position ?? entry.pos) === 1) || podium[0];
@@ -1805,6 +1839,7 @@ export function Simulate() {
   };
   const [simulationTab, setSimulationTab] = useState('weekend');
   const [detailedStandings, setDetailedStandings] = useState(false);
+  const [standingsView, setStandingsView] = useState('drivers');
   const [weekendStarted, setWeekendStarted] = useState(false); const [weekendComplete, setWeekendComplete] = useState(false);
   const [results, setResults] = useState({}); const [setups, setSetups] = useState({}); const [strategies, setStrategies] = useState({}); const [performanceBoosts, setPerformanceBoosts] = useState({}); const [driverPerformanceBoosts, setDriverPerformanceBoosts] = useState({}); const [strategyEnabled, setStrategyEnabled] = useState(false); const [garageSetupEnabled, setGarageSetupEnabled] = useState(false);
   const [qualifyingSimulation, setQualifyingSimulation] = useState(null); const [qualifyingSpeed, setQualifyingSpeed] = useState(1);
@@ -2291,39 +2326,89 @@ export function Simulate() {
     {resultSaveSaving && <p className="query-status" role="status">Saving {resultSaveQueueRef.current[0]?.sessionLabel || 'session'} results to Supabase…</p>}
     {!resultSaveSaving && resultSaveSuccess && <p className="query-status" role="status">{resultSaveSuccess}</p>}
     {resultSaveError && <div className="query-status query-error" role="alert"><span>{resultSaveError}{resultSaveNeedsAuth && <> <a href="/admin" target="_blank" rel="noreferrer">Sign in via Admin</a>, then return here and retry.</>}</span>{resultSaveFailed && <button type="button" onClick={() => void saveResults()}>Retry save</button>}</div>}
-    {simulationTab === 'standings' ? grid ? <section className="standings-panel">
-      <div className="section-title"><div><h3>{grid.year} season standings</h3><p>Race and sprint points · wins and podiums count Grand Prix results</p></div><div className="standings-actions"><label className="standings-detail-toggle"><input type="checkbox" checked={detailedStandings} onChange={event => setDetailedStandings(event.target.checked)} />Detailed</label>{savedSeason.length > 0 && <button type="button" className="btn-danger" onClick={resetSeasonStandings} disabled={resultSaveSaving || resultSaveQueueRef.current.length > 0}>Reset / Delete results</button>}</div></div>
+    {simulationTab === 'standings' ? grid ? <section className="standings-panel broadcast-standings">
+      <header className="broadcast-standings-header">
+        <div>
+          <h3>{grid.year} season standings</h3>
+          <p>Race and sprint points · wins and podiums count Grand Prix results</p>
+        </div>
+        <div className="broadcast-standings-controls">
+          <div className="standings-view-toggle" role="tablist" aria-label="Standings category">
+            <button type="button" role="tab" aria-selected={standingsView === 'drivers'} className={standingsView === 'drivers' ? 'active' : ''} onClick={() => setStandingsView('drivers')}>Drivers</button>
+            <button type="button" role="tab" aria-selected={standingsView === 'constructors'} className={standingsView === 'constructors' ? 'active' : ''} onClick={() => setStandingsView('constructors')}>Constructors</button>
+          </div>
+          <label className="broadcast-detailed-toggle">
+            <span>Detailed</span>
+            <input type="checkbox" role="switch" checked={detailedStandings} onChange={event => setDetailedStandings(event.target.checked)} />
+            <span className="broadcast-toggle-track" aria-hidden="true"><i /></span>
+          </label>
+        </div>
+      </header>
       <div className="standings-grid">
-        {[['Drivers', seasonStandings.drivers], ['Constructors', seasonStandings.teams]].map(([title, rows]) => <div key={title}>
-          <h4>{title}</h4><div className="scroll"><table className={`race-table standings-table ${title === 'Drivers' ? 'driver-standings-table' : 'team-standings-table'} ${detailedStandings ? 'detailed' : 'compact'}`}><thead><tr><th>{title === 'Drivers' ? 'DRIVER' : 'TEAM'}</th>{title === 'Drivers' && <th>TEAM</th>}{title === 'Constructors' && <th aria-label="Season car image"></th>}<th>PTS</th>{detailedStandings && <><th>W</th><th>POD</th><th>POLE</th></>}</tr></thead>
-            <tbody>{rows.map((row, index) => {
-              const driver = title === 'Drivers' ? seasonDriverById.get(String(row.id)) : null;
-              const teamCar = title === 'Constructors' ? seasonCarByTeam.get(String(row.id)) : null;
+        {standingsView === 'drivers' ? <section className="broadcast-standings-group" aria-labelledby="driver-standings-title">
+          <h4 id="driver-standings-title">Drivers</h4>
+          <div className="broadcast-standings-list" role="list">
+            {seasonStandings.drivers.map(row => {
+              const driver = seasonDriverById.get(String(row.id));
+              const team = row.team || {};
               const driverName = (driver?.name || row.name || '').trim();
-              const [firstName, ...nameParts] = driverName.split(/\s+/);
-              return <tr key={row.id} className={index === 0 ? 'leader' : ''}>
-                <td className={title === 'Drivers' ? 'driver-standing-name-cell' : undefined}>
-                  {title === 'Drivers' ? <span className="driver-result">
-                    <strong>
-                      {firstName ? <><span className="driver-standing-first-name">{firstName}</span>{nameParts.length > 0 && ` ${nameParts.join(' ')}`}</> : '—'}
-                    </strong>
-                  </span> : <span className="driver-result"><span className="team-logo">{row.logo_normal && <img src={row.logo_normal} alt="" />}</span><strong>{row.name}</strong></span>}
-                </td>
-                {title === 'Drivers' && <td className="driver-standing-team-cell">
-                  <span className="driver-result">
-                    <span className="team-logo">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
-                    <strong className="driver-standing-team-name">{row.team?.name || '—'}</strong>
+              const lastName = driverName.split(/\s+/).pop() || '—';
+              const portrait = driverGridImage(driver, grid.year);
+              return <article className="broadcast-standing-card driver-standing-card" key={row.id} role="listitem" style={broadcastTeamStyle(team)} data-detailed={detailedStandings} data-team-name={team.name?.toLowerCase() || ''}>
+                <div className="broadcast-standing-banner">
+                  <span className="broadcast-standing-logo">
+                    {team.logo_normal ? <img src={team.logo_normal} alt="" /> : <span>{team.name?.slice(0, 1) || 'F1'}</span>}
                   </span>
-                </td>}
-                {title === 'Constructors' && <td className="team-car-image-cell">{teamCar?.image_url && <img className="standings-team-car" src={teamCar.image_url} alt={`${grid.year} ${row.name} ${teamCar.model}`} loading="lazy" />}</td>}
-                <td className={title === 'Drivers' ? 'driver-standing-points-cell' : undefined}><strong>{row.points}</strong></td>
-                {detailedStandings && <><td>{row.wins}</td><td>{row.podiums}</td><td>{row.poles}</td></>}
-              </tr>;
-            })}</tbody>
-          </table></div>
-        </div>)}
+                  <div className="broadcast-standing-copy">
+                    <strong className="broadcast-standing-name">{lastName}</strong>
+                    {detailedStandings && <div className="broadcast-standing-stats">
+                      <span><strong>{row.wins}</strong> Wins</span>
+                      <span><strong>{row.podiums}</strong> Podiums</span>
+                      <span><strong>{row.poles}</strong> Poles</span>
+                    </div>}
+                  </div>
+                  <BroadcastPortrait src={portrait} name={driverName} />
+                </div>
+                <div className="broadcast-standing-points"><strong>{row.points}</strong></div>
+              </article>;
+            })}
+          </div>
+          {!seasonStandings.drivers.length && <p className="broadcast-standings-empty">No driver standings yet.</p>}
+        </section> : <section className="broadcast-standings-group" aria-labelledby="constructor-standings-title">
+          <h4 id="constructor-standings-title">Constructors</h4>
+          <div className="broadcast-standings-list" role="list">
+            {seasonStandings.teams.map(row => {
+              const teamCar = seasonCarByTeam.get(String(row.id));
+              return <article className="broadcast-standing-card constructor-standing-card" key={row.id} role="listitem" style={broadcastTeamStyle(row)} data-detailed={detailedStandings} data-team-name={row.name?.toLowerCase() || ''}>
+                <div className="broadcast-standing-banner">
+                  <span className="broadcast-standing-logo">
+                    {row.logo_normal ? <img src={row.logo_normal} alt="" /> : <span>{row.name?.slice(0, 1) || 'F1'}</span>}
+                  </span>
+                  <div className="broadcast-standing-copy">
+                    <strong className="broadcast-standing-name">{row.name}</strong>
+                    {detailedStandings && <div className="broadcast-standing-stats">
+                      <span><strong>{row.wins}</strong> Wins</span>
+                      <span><strong>{row.podiums}</strong> Podiums</span>
+                      <span><strong>{row.poles}</strong> Poles</span>
+                    </div>}
+                  </div>
+                  <span className="broadcast-team-car">
+                    <svg viewBox="0 0 180 72" aria-hidden="true"><path d="M12 48h11l13-18 25-6 28-14 40 2 22 17 20 5 5 14h-13a16 16 0 0 0-31 0H63a16 16 0 0 0-31 0H12z" /><path d="m70 27 20-12 30 1 17 13z" /></svg>
+                    {teamCar?.image_url && <img src={teamCar.image_url} alt={`${grid.year} ${row.name} ${teamCar.model}`} loading="lazy" onError={event => { event.currentTarget.hidden = true }} />}
+                  </span>
+                </div>
+                <div className="broadcast-standing-points"><strong>{row.points}</strong></div>
+              </article>;
+            })}
+          </div>
+          {!seasonStandings.teams.length && <p className="broadcast-standings-empty">No constructor standings yet.</p>}
+        </section>}
       </div>
       <QueryStatus query={seasonResultsQuery} empty="No race results have been saved for this season yet." />
+      {savedSeason.length > 0 && <footer className="broadcast-standings-footer">
+        <p>Resetting removes this season’s saved simulation results.</p>
+        <button type="button" className="broadcast-reset-button" onClick={resetSeasonStandings} disabled={resultSaveSaving || resultSaveQueueRef.current.length > 0}>Reset / Delete results</button>
+      </footer>}
     </section> : <div className="weekend-empty"><h3>Choose a season grid</h3><p>Select a grid above to view its standings.</p></div> : simulationTab === 'performance' ? grid ? <section className="performance-panel">
       <div className="section-title"><div><h3>{grid.year} team performance</h3><p>Boost a team to improve the car ratings of all its drivers in upcoming sessions.</p></div></div>
       <div className="performance-team-grid">{teams.map(team => {
