@@ -5,6 +5,7 @@ import './dashboard.css';
 import { CAR_ATTRIBUTES, CAR_OVERALL_ATTRIBUTES, getCarOverall, getCarScore, getNearestCarYear, rankCarsByAttribute } from './carRatings.js';
 import { filterTeamResultsBySeason, getTeamResultCoverage, getTeamResultYear } from './teamResults.js';
 import { buildRecordLeaderboards } from './records.js';
+import { createPracticeTimeline } from './practiceTiming.js';
 import {
   cumulativeSectorDelta,
   QUALIFYING_DELTA_HOLD_SECONDS,
@@ -52,40 +53,6 @@ const qualifyingClock = seconds => {
   const remaining = Math.max(0, Math.ceil(seconds));
   return `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
 };
-function createPracticeTimeline(rows = []) {
-  const events = [];
-  let latestEvent = 0;
-  const initialWeather = rows[0]?.lapHistory?.[0]?.weather || null;
-  let previousWetness = Number(initialWeather?.wetness) || 0;
-  for (const [entryIndex, entry] of rows.entries()) {
-    let nextRun = entryIndex * 2;
-    for (const [lapIndex, lap] of (entry.lapHistory || []).entries()) {
-      const lapNumber = lapIndex + 1;
-      const lapTime = Number(lap.time) || 90;
-      const lapStart = nextRun + 22;
-      const sectors = [lapTime * 0.31, lapTime * 0.34, lapTime * 0.35];
-      sectors[2] = lapTime - sectors[0] - sectors[1];
-      events.push({ t: nextRun, type: 'pitExit', driverId: entry.driver.id, tyreCompound: lap.compound, lap: lapNumber });
-      events.push({ t: lapStart, type: 'lapStart', driverId: entry.driver.id, tyreCompound: lap.compound, lap: lapNumber });
-      if (entryIndex === 0 && lap.weather && Math.abs(Number(lap.weather.wetness) - previousWetness) >= 0.08) {
-        previousWetness = Number(lap.weather.wetness) || 0;
-        events.push({ t: lapStart, type: 'weatherChange', weather: lap.weather });
-      }
-      let sectorTime = 0;
-      sectors.forEach((time, index) => {
-        sectorTime += time;
-        events.push({ t: lapStart + sectorTime, type: 'sectorComplete', driverId: entry.driver.id, sector: index + 1, sectorTime: time, lap: lapNumber });
-      });
-      const lapEnd = lapStart + lapTime;
-      events.push({ t: lapEnd, type: 'lapComplete', driverId: entry.driver.id, lapTime, sectors, lap: lapNumber, tyreCompound: lap.compound });
-      events.push({ t: lapEnd + 8, type: 'pitEntry', driverId: entry.driver.id, lap: lapNumber });
-      latestEvent = Math.max(latestEvent, lapEnd + 8);
-      nextRun = lapEnd + 28;
-    }
-  }
-  events.sort((a, b) => a.t - b.t || (a.type === 'lapComplete' ? 1 : -1));
-  return { events, duration: latestEvent + 12, initialWeather };
-}
 const qualifyingRadioCall = (event, events, session) => {
   const driver = event.driverId == null ? null : session.standings.find(row => String(row.driver?.id) === String(event.driverId))?.driver;
   if (event.type === 'sectorComplete') {
@@ -432,15 +399,20 @@ function useQualifyingRowMotion() {
 }
 const qualifyingDriverLastName = driver => driver?.name?.trim().split(/\s+/).pop()?.toUpperCase() || driver?.code?.toUpperCase() || '—';
 
-function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qualifyingSegment, practice = false, dropStart = 0, eliminatedIds = new Set(), completed = false }) {
+function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qualifyingSegment, practice = false, activeOnly = false, dropStart = 0, eliminatedIds = new Set(), completed = false }) {
   const leader = rows.find(row => Number.isFinite(row.bestLap));
+  const visibleRows = rows.map((row, index) => ({ row, index })).filter(({ row }) =>
+    !activeOnly || ['Out lap', 'Flying lap', 'In lap'].includes(row.currentStatus)
+  );
   return <>
     {practice && <div className="practice-best-lap-card" aria-live="polite">
       <span className="practice-best-lap-copy"><small>BEST LAP</small><strong>{leader ? leader.driver?.name : 'Awaiting first completed lap'}</strong></span>
       <strong className="practice-best-lap-time">{leader ? formatTime(leader.bestLap) : '—'}</strong>
     </div>}
-    <div className={`live-timing-cards${qualifying ? ' is-qualifying' : ''}`} role="list">
-    {rows.map((row, index) => {
+    {activeOnly && visibleRows.length === 0
+      ? <p className="practice-no-live-drivers">No drivers currently on track</p>
+      : <div className={`live-timing-cards${qualifying ? ' is-qualifying' : ''}`} role="list">
+    {visibleRows.map(({ row, index }) => {
       const sectors = row.currentStatus === 'Flying lap' ? row.currentSectors : row.sectors || [];
       const status = qualifying && row.currentStatus === 'In pit' ? 'In garage' : row.currentStatus;
       const lastName = qualifyingDriverLastName(row.driver);
@@ -525,7 +497,7 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
         </div>
       </article>;
     })}
-    </div>
+      </div>}
   </>;
 }
 function PracticeTimingTower({ rows, remaining, phase }) {
@@ -2845,7 +2817,7 @@ export function Simulate() {
               <div className="practice-live-timing-layout">
                 <PracticeTimingTower rows={practiceLiveRows} remaining={currentPractice.duration - practiceElapsed} phase={phase} />
                 <div className="practice-live-cards">
-                  <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice />
+                  <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice activeOnly />
                 </div>
               </div>
             </section>}
