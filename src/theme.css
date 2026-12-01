@@ -2117,39 +2117,22 @@ th {
 
 .live-timing-cards {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   min-width: 0;
-  padding: 10px;
-  border-radius: 6px;
+  padding: 0;
   background: transparent;
 }
 
 .live-timing-card {
+  display: grid;
+  grid-template-rows: auto auto auto;
   min-width: 0;
-  padding: 9px 12px;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 7%);
   border-radius: 6px;
-  background: transparent;
+  background: #262626;
   color: #f4f4f5;
   transition: background-color 180ms ease, opacity 180ms ease;
-}
-
-.live-timing-cards.has-practice-leader {
-  padding-top: 24px;
-}
-
-.practice-leader-card {
-  overflow: visible;
-}
-
-.practice-leader-card .live-timing-card-top {
-  position: relative;
-  height: 38px;
-}
-
-.practice-leader-card .live-timing-card-status {
-  padding-right: 60px;
 }
 
 .live-timing-card.knocked-out {
@@ -2160,36 +2143,33 @@ th {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  padding-bottom: 7px;
-  border-bottom: 1px solid rgb(255 255 255 / 10%);
-}
-
-.live-timing-card-driver,
-.live-timing-card-status {
-  display: flex;
-  align-items: center;
-  min-width: 0;
+  min-height: 42px;
+  padding: 7px 10px;
+  border-bottom: 1px solid rgb(255 255 255 / 15%);
 }
 
 .live-timing-card-driver {
-  gap: 8px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
 }
 
 .live-timing-card-position {
-  min-width: 1.4ch;
-  font-size: 0.9rem;
+  min-width: 1ch;
+  font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
 .live-timing-card-team-logo {
   display: grid;
-  flex: 0 0 20px;
+  flex: 0 0 22px;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 .live-timing-card-team-logo img {
@@ -2203,185 +2183,128 @@ th {
   min-width: 0;
   overflow: hidden;
   font-family: PitwallFutura, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.live-timing-card-status {
-  flex: 0 0 auto;
-  gap: 12px;
-  white-space: nowrap;
-}
-
-.live-timing-card-status-label {
-  color: #d4d4d8;
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.live-timing-card-tyre {
-  min-width: 1ch;
-  font-family: PitwallFutura, sans-serif;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.live-timing-card-tyre.soft { color: #ef4444; }
-.live-timing-card-tyre.medium { color: #facc15; }
-.live-timing-card-tyre.hard { color: #f4f4f5; }
-.live-timing-card-tyre.intermediate { color: #22c55e; }
-.live-timing-card-tyre.wet { color: #3b82f6; }
-
 .live-timing-card-gap {
-  min-width: 5ch;
-  color: #f4f4f5;
+  flex: 0 0 auto;
+  color: #c4c4c4;
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.live-timing-card-driver-image {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 1;
-  flex: 0 0 60px;
-  width: 60px;
-  height: 60px;
-  object-fit: cover;
-  object-position: top center;
+.live-timing-card-telemetry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  min-width: 0;
+  min-height: 82px;
 }
 
-.live-timing-card-comparison {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 8px;
+.live-timing-card-current,
+.live-timing-card-reference {
+  display: grid;
+  place-content: center;
   min-width: 0;
-  padding: 5px 0 2px;
-  color: #a1a1aa;
+  text-align: center;
+}
+
+.live-timing-card-current {
+  gap: 2px;
+  border-right: 1px solid rgb(255 255 255 / 15%);
+}
+
+.live-timing-card-current-time {
+  color: #fff;
+  font-size: 1.12rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-timing-card-current-gap {
+  color: #c4c4c4;
   font-size: 0.62rem;
   font-variant-numeric: tabular-nums;
 }
 
-.live-timing-card-benchmark {
-  max-width: 42%;
-  overflow: hidden;
-  color: #d4d4d8;
-  font-family: PitwallFutura, sans-serif;
-  font-size: 0.58rem;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.live-timing-card-reference {
+  gap: 2px;
+  padding: 5px;
 }
 
 .live-timing-card-target-time {
-  color: #a1a1aa;
+  color: #fff;
+  font-size: 1.12rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.live-timing-card-delta {
-  min-width: 5ch;
-  color: #fff;
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.live-timing-card-delta.ahead {
-  color: #22c55e;
-}
-
-.live-timing-card-delta.behind {
-  color: #facc15;
+.live-timing-card-benchmark {
+  max-width: 100%;
+  overflow: hidden;
+  color: rgb(255 255 255 / 60%);
+  font-family: PitwallFutura, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .live-timing-card-sectors {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  padding-top: 7px;
+  min-height: 30px;
+  padding-bottom: 3px;
+  background: #383838;
 }
 
 .live-timing-card-sector {
+  position: relative;
   display: grid;
-  justify-items: center;
-  gap: 2px;
+  place-items: center;
   min-width: 0;
-  padding: 2px 6px 4px;
-  border-bottom: 2px solid transparent;
-}
-
-.live-timing-card-sector.is-active {
-  border-bottom-color: #71717a;
-  background: rgb(255 255 255 / 4%);
-}
-
-.live-timing-card-sector.is-active[data-delta-state="ahead"] {
-  border-bottom-color: #22c55e;
-}
-
-.live-timing-card-sector.is-active[data-delta-state="behind"] {
-  border-bottom-color: #facc15;
-}
-
-.live-timing-card-sector.is-active small {
   color: #fff;
-}
-
-.live-timing-card-sector-time {
-  color: #f4f4f5;
-  font-size: 0.78rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.66rem;
   font-weight: 800;
-}
-
-.live-timing-card-sector-time.sector-purple { color: #c084fc; }
-.live-timing-card-sector-time.sector-green { color: #22c55e; }
-.live-timing-card-sector-time.sector-yellow,
-.live-timing-card-sector-time.sector-neutral,
-.live-timing-card-sector-time.sector-pending { color: #fff; }
-
-.live-timing-cards.is-qualifying .live-timing-card-sector-time.sector-yellow {
-  color: #facc15;
-}
-
-.live-timing-card-sector small {
-  color: #a1a1aa;
-  font-size: 0.54rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.live-timing-card-sector + .live-timing-card-sector {
+  border-left: 1px solid rgb(255 255 255 / 8%);
+}
+
+.live-timing-card-sector::after {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 3px;
+  background: #666;
+  content: "";
+}
+
+.live-timing-card-sector.sector-blue::after { background: #3b82f6; }
+.live-timing-card-sector.sector-purple::after { background: #c084fc; }
+.live-timing-card-sector.sector-green::after { background: #22c55e; }
+.live-timing-card-sector.sector-yellow::after { background: #facc15; }
+
+@media (min-width: 640px) {
+  .live-timing-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 600px) {
-  .live-timing-cards { gap: 10px; padding: 8px; }
-  .live-timing-card { padding: 8px 9px; }
-  .live-timing-card-top { gap: 8px; padding-bottom: 6px; }
-  .live-timing-card-driver { gap: 6px; }
-  .live-timing-card-position { font-size: 0.8rem; }
-  .live-timing-card-team-logo { flex-basis: 18px; width: 18px; height: 18px; }
-  .live-timing-card-last-name { font-size: 0.68rem; }
-  .live-timing-card-status { gap: 8px; }
-  .live-timing-card-status-label { font-size: 0.56rem; }
-  .live-timing-card-gap { min-width: 4.5ch; font-size: 0.64rem; }
-  .live-timing-card-comparison { gap: 6px; font-size: 0.58rem; }
-  .live-timing-card-benchmark { max-width: 40%; font-size: 0.54rem; }
-  .live-timing-card-delta { font-size: 0.64rem; }
-  .live-timing-cards.has-practice-leader { padding-top: 10px; }
-  .practice-leader-card .live-timing-card-status { padding-right: 46px; }
-  .live-timing-card-driver-image { flex-basis: 46px; width: 46px; height: 48px; }
   .practice-best-lap-card { margin: 8px 8px 0; padding: 8px 9px; }
   .practice-best-lap-time { font-size: 0.88rem; }
-  .live-timing-card-sector-time { font-size: 0.7rem; }
-  .live-timing-card-sector small { font-size: 0.48rem; }
 }
 
 .session-result-bars-panel {
