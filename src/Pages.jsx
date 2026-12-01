@@ -468,7 +468,8 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
         comparisonTarget = benchmark.bestLap;
       }
       const displaySector = activeSector >= 0 ? activeSector : [2, 1, 0].find(sector => Number.isFinite(sectors?.[sector]));
-      const displayTime = activeSector >= 0 && Number.isFinite(liveTime)
+      const lapCompleted = row.currentStatus !== 'Flying lap' && Number.isFinite(row.lastLap);
+      const displayTime = lapCompleted ? gap : activeSector >= 0 && Number.isFinite(liveTime)
         ? liveTime.toFixed(3)
         : Number.isInteger(displaySector) && Number.isFinite(sectors?.[displaySector])
           ? sectors[displaySector].toFixed(3) : '—';
@@ -492,7 +493,7 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
         <div className="live-timing-card-telemetry" aria-label={`${status}; compared with ${comparisonName}`}>
           <div className="live-timing-card-current">
             <strong className="live-timing-card-current-time">{displayTime}</strong>
-            <span className="live-timing-card-current-gap">GAP {gap}</span>
+            {lapCompleted && <span className="live-timing-card-current-gap">LAST LAP {formatTime(row.lastLap)}</span>}
           </div>
           <div className="live-timing-card-reference">
             <strong className="live-timing-card-target-time">{Number.isFinite(comparisonTarget) ? formatTime(comparisonTarget) : '—'}</strong>
@@ -526,6 +527,39 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
     })}
     </div>
   </>;
+}
+function PracticeTimingTower({ rows, remaining, phase }) {
+  const leader = rows.find(row => Number.isFinite(row.bestLap));
+  const session = ({ practice1: 'FP1', practice2: 'FP2', practice3: 'FP3' })[phase] || 'PRACTICE';
+  return <section className="practice-timing-tower" aria-label={`${session} live timing tower`}>
+    <header className="practice-timing-tower-header">
+      <strong className="practice-timing-tower-session">{session}</strong>
+      <strong className="practice-timing-tower-clock">{qualifyingClock(remaining)}</strong>
+    </header>
+    <div className="practice-timing-tower-rows" role="list">
+      {rows.map((row, index) => {
+        const hasBestLap = Number.isFinite(row.bestLap);
+        const gap = hasBestLap && leader
+          ? row === leader ? '+0.000' : `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}`
+          : row.currentStatus === 'Out lap' ? 'OUT LAP'
+            : row.currentStatus === 'Flying lap' ? 'FLYING'
+              : row.currentStatus === 'In lap' ? 'IN LAP' : 'NO TIME';
+        const inPits = ['In garage', 'Cooldown'].includes(row.currentStatus);
+        const driverCode = row.driver?.code?.trim().toUpperCase()
+          || row.driver?.name?.trim().split(/\s+/).pop()?.slice(0, 3).toUpperCase()
+          || '—';
+        const compound = row.tyreCompound || '';
+        return <div className="practice-timing-tower-row" key={row.driver?.id} role="listitem">
+          <strong className={`practice-timing-tower-position${index === 0 ? ' leader' : ''}`}>{index + 1}</strong>
+          <span className="practice-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
+          <strong className="practice-timing-tower-code">{driverCode}</strong>
+          <span className="practice-timing-tower-gap" title={hasBestLap ? `${gap} to P1` : gap}>{gap}</span>
+          <strong className={`practice-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong>
+          <span className={`practice-timing-tower-pit${inPits ? ' active' : ''}`} aria-label={inPits ? 'In pits' : undefined}>{inPits ? 'P' : ''}</span>
+        </div>;
+      })}
+    </div>
+  </section>;
 }
 const CAR = CAR_OVERALL_ATTRIBUTES.map(attribute => attribute.key);
 const one = x => Array.isArray(x) ? x[0] : x;
@@ -2766,7 +2800,9 @@ export function Simulate() {
                   </div>
                   <div className="qualifying-controls">
                     {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,playing:!current.playing}))}>{currentQualifying.playing?'Pause':'Play'}</button>}
-                    <label>Speed<select value={qualifyingSpeed} onChange={event=>{const speed=Number(event.target.value);setQualifyingSpeed(speed);setQualifyingSimulation(current=>current?({...current,speed}):current)}}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
+                    <div className="simulation-speed-control"><span>Speed</span><div className="simulation-speed-pills" role="group" aria-label="Qualifying simulation speed">
+                      {[1,1.5,2,5,20].map(speed=><button type="button" key={speed} className={qualifyingSpeed===speed?'active':''} aria-pressed={qualifyingSpeed===speed} onClick={()=>{setQualifyingSpeed(speed);setQualifyingSimulation(current=>current?({...current,speed}):current)}}>{speed}×</button>)}
+                    </div></div>
                     {qualifyingSessionIsCurrent&&!completed&&<button type="button" onClick={()=>setQualifyingSimulation(current=>({...current,elapsed:qualifyingPresentationEnd,playing:false}))}>Skip to end</button>}
                     {qualifyingSessionIsCurrent&&completed&&<button type="button" className="btn" onClick={continueQualifying}>{currentQualifying.sessionIndex<currentQualifying.sessions.length-1
                       ?`Continue to ${currentQualifying.sessions[currentQualifying.sessionIndex+1].session} · ${Math.floor(currentQualifying.sessionBreakSeconds/60)} min break`
@@ -2794,17 +2830,24 @@ export function Simulate() {
             {currentPractice && <section className="qualifying-live practice-live" aria-label={`${PHASE_LABELS[phase]} live timing`}>
               <div className="session-control-card">
                 <div className="qualifying-status">
-                  <div><span className="eyebrow">{PHASE_LABELS[phase]} · {practiceLiveRows.length} CARS</span><strong className="qualifying-clock">{qualifyingClock(currentPractice.duration - practiceElapsed)}</strong></div>
+                  <div><span className="eyebrow">{PHASE_LABELS[phase]} · {practiceLiveRows.length} CARS</span></div>
                   <span className={`qualifying-control ${practiceElapsed >= currentPractice.duration ? 'complete' : 'green'}`}>{practiceElapsed >= currentPractice.duration ? 'CHEQUERED FLAG' : 'LIVE TIMING'}</span>
                   <span className="qualifying-weather">{practiceWeather} TRACK</span>
                 </div>
                 <div className="qualifying-controls">
                   {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, playing: !current.playing }))}>{currentPractice.playing ? 'Pause' : 'Play'}</button>}
-                  <label>Speed<select value={practiceSpeed} onChange={event => { const speed = Number(event.target.value); setPracticeSpeed(speed); setPracticeSimulation(current => current ? { ...current, speed } : current) }}><option value={1}>1×</option><option value={5}>5×</option><option value={20}>20×</option></select></label>
+                  <div className="simulation-speed-control"><span>Speed</span><div className="simulation-speed-pills" role="group" aria-label="Practice simulation speed">
+                    {[1, 1.5, 2, 5, 20].map(speed => <button type="button" key={speed} className={practiceSpeed === speed ? 'active' : ''} aria-pressed={practiceSpeed === speed} onClick={() => { setPracticeSpeed(speed); setPracticeSimulation(current => current ? { ...current, speed } : current) }}>{speed}×</button>)}
+                  </div></div>
                   {practiceElapsed < currentPractice.duration && <button type="button" onClick={() => setPracticeSimulation(current => ({ ...current, elapsed: current.duration, playing: false }))}>Skip to end</button>}
                 </div>
               </div>
-              <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice />
+              <div className="practice-live-timing-layout">
+                <PracticeTimingTower rows={practiceLiveRows} remaining={currentPractice.duration - practiceElapsed} phase={phase} />
+                <div className="practice-live-cards">
+                  <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice />
+                </div>
+              </div>
             </section>}
             <label className="strategy-toggle practice-reserve-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
             {reserveDriversEnabled && <section className="practice-reserve-panel">

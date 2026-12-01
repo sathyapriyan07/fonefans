@@ -2079,7 +2079,7 @@ th {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin: 10px 10px 0;
+  margin: 10px 12px 12px;
   padding: 9px 12px;
   border: 1px solid rgb(255 255 255 / 10%);
   border-radius: 6px;
@@ -2120,7 +2120,7 @@ th {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
-  padding: 0;
+  margin: 0 12px 12px;
   background: transparent;
 }
 
@@ -2130,7 +2130,7 @@ th {
   min-width: 0;
   overflow: hidden;
   border-radius: 6px;
-  background: #262626;
+  background: transparent;
   color: #f4f4f5;
   transition: background-color 180ms ease, opacity 180ms ease;
 }
@@ -2303,7 +2303,7 @@ th {
 }
 
 @media (max-width: 600px) {
-  .practice-best-lap-card { margin: 8px 8px 0; padding: 8px 9px; }
+  .practice-best-lap-card { margin: 8px 12px 12px; padding: 8px 9px; }
   .practice-best-lap-time { font-size: 0.88rem; }
 }
 
@@ -2560,15 +2560,15 @@ th {
 .session-control-card .race-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  min-height: 48px;
-  padding: 8px 12px;
-  overflow-x: auto;
+  min-height: 52px;
+  padding: 10px 14px;
+  overflow: visible;
   border: 0;
   border-radius: 0;
   background: transparent !important;
-  scrollbar-width: thin;
+  flex-wrap: wrap;
 }
 
 .session-control-card .qualifying-controls button,
@@ -2630,6 +2630,46 @@ th {
   font-style: normal;
 }
 
+.session-control-card .simulation-speed-control {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: #f4f4f5;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.session-control-card .simulation-speed-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 6px;
+}
+
+.session-control-card .simulation-speed-pills button {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 9px;
+  border-color: transparent !important;
+  border-radius: 4px;
+  color: rgb(255 255 255 / 72%) !important;
+}
+
+.session-control-card .simulation-speed-pills button.active,
+.session-control-card .simulation-speed-pills button.active:hover {
+  border-color: rgb(255 255 255 / 18%) !important;
+  background: rgb(255 255 255 / 14%) !important;
+  color: #fff !important;
+}
+
+.session-control-card .simulation-speed-pills button:not(.active):hover {
+  background: rgb(255 255 255 / 8%) !important;
+  color: #fff !important;
+}
+
 .session-control-card .qualifying-controls .qualifying-skip,
 .session-control-card .qualifying-controls button.btn,
 .session-control-card .race-controls button:last-child {
@@ -2679,7 +2719,8 @@ th {
   .session-control-card .qualifying-controls,
   .session-control-card .race-controls {
     min-height: 44px;
-    padding: 6px 8px;
+    gap: 8px;
+    padding: 8px 10px;
   }
 
   .session-control-card .qualifying-controls button,
@@ -2690,6 +2731,17 @@ th {
     min-height: 30px;
     padding: 0 8px;
     font-size: 0.66rem;
+  }
+
+  .session-control-card .simulation-speed-control {
+    gap: 6px;
+    font-size: 0.66rem;
+  }
+
+  .session-control-card .simulation-speed-pills button {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 7px;
   }
 }
 
