@@ -369,6 +369,7 @@ function StartingGrid({ entries, race }) {
 }
 function useQualifyingRowMotion() {
   const previousRows = useRef(new Map());
+  const previousTowerRows = useRef(new Map());
   useLayoutEffect(() => {
     const nodes = [...document.querySelectorAll('.live-timing-card[data-driver-id]')];
     const nextRows = new Map();
@@ -395,6 +396,28 @@ function useQualifyingRowMotion() {
       nextRows.set(id, { index, top, flashKey });
     });
     previousRows.current = nextRows;
+
+    const towerNodes = [...document.querySelectorAll('.practice-timing-tower-row[data-driver-id]')];
+    const nextTowerRows = new Map();
+    towerNodes.forEach((node, index) => {
+      const id = node.dataset.driverId;
+      const top = node.offsetTop;
+      const previous = previousTowerRows.current.get(id);
+      if (!reduceMotion && previous && previous.index !== index && typeof node.animate === 'function') {
+        node.animate([
+          { transform: `translateY(${previous.top - top}px)` },
+          { transform: 'translateY(0)' }
+        ], { duration: 360, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' });
+        if (previous.index > index) {
+          node.animate([
+            { backgroundColor: 'rgba(225, 6, 0, 0.28)' },
+            { backgroundColor: 'transparent' }
+          ], { duration: 700, easing: 'ease-out' });
+        }
+      }
+      nextTowerRows.set(id, { index, top });
+    });
+    previousTowerRows.current = nextTowerRows;
   });
 }
 const qualifyingDriverLastName = driver => driver?.name?.trim().split(/\s+/).pop()?.toUpperCase() || driver?.code?.toUpperCase() || '—';
@@ -403,7 +426,7 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
   const leader = rows.find(row => Number.isFinite(row.bestLap));
   const visibleRows = rows.map((row, index) => ({ row, index })).filter(({ row }) =>
     !activeOnly || ['Out lap', 'Flying lap', 'In lap'].includes(row.currentStatus)
-  );
+  ).slice(0, activeOnly ? 5 : rows.length);
   return <>
     {practice && <div className="practice-best-lap-card" aria-live="polite">
       <span className="practice-best-lap-copy"><small>BEST LAP</small><strong>{leader ? leader.driver?.name : 'Awaiting first completed lap'}</strong></span>
@@ -516,18 +539,16 @@ function PracticeTimingTower({ rows, remaining, phase }) {
           : row.currentStatus === 'Out lap' ? 'OUT LAP'
             : row.currentStatus === 'Flying lap' ? 'FLYING'
               : row.currentStatus === 'In lap' ? 'IN LAP' : 'NO TIME';
-        const inPits = ['In garage', 'Cooldown'].includes(row.currentStatus);
         const driverCode = row.driver?.code?.trim().toUpperCase()
           || row.driver?.name?.trim().split(/\s+/).pop()?.slice(0, 3).toUpperCase()
           || '—';
         const compound = row.tyreCompound || '';
-        return <div className="practice-timing-tower-row" key={row.driver?.id} role="listitem">
+        return <div className="practice-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} role="listitem">
           <strong className={`practice-timing-tower-position${index === 0 ? ' leader' : ''}`}>{index + 1}</strong>
           <span className="practice-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
           <strong className="practice-timing-tower-code">{driverCode}</strong>
           <span className="practice-timing-tower-gap" title={hasBestLap ? `${gap} to P1` : gap}>{gap}</span>
           <strong className={`practice-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong>
-          <span className={`practice-timing-tower-pit${inPits ? ' active' : ''}`} aria-label={inPits ? 'In pits' : undefined}>{inPits ? 'P' : ''}</span>
         </div>;
       })}
     </div>
