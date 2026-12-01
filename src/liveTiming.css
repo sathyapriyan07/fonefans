@@ -182,7 +182,15 @@
   margin: 0 0 12px;
 }
 
-.practice-timing-tower {
+.qualifying-live-timing-layout {
+  display: grid;
+  grid-template-columns: minmax(150px, 180px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.live-timing-tower {
   width: 100%;
   margin: 0;
   overflow: hidden;
@@ -193,26 +201,26 @@
   font-family: PitwallFutura, sans-serif;
 }
 
-.practice-timing-tower-header {
+.live-timing-tower-header {
   display: grid;
   grid-template-rows: 28px 30px;
   text-align: center;
 }
 
-.practice-timing-tower-session,
-.practice-timing-tower-clock {
+.live-timing-tower-session,
+.live-timing-tower-clock {
   display: grid;
   place-items: center;
 }
 
-.practice-timing-tower-session {
+.live-timing-tower-session {
   background: #1c1f28;
   font-size: 0.66rem;
   font-weight: 900;
   letter-spacing: 0.12em;
 }
 
-.practice-timing-tower-clock {
+.live-timing-tower-clock {
   border-top: 1px solid rgb(255 255 255 / 15%);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
@@ -220,11 +228,11 @@
   letter-spacing: 0.08em;
 }
 
-.practice-timing-tower-rows {
+.live-timing-tower-rows {
   display: grid;
 }
 
-.practice-timing-tower-row {
+.live-timing-tower-row {
   display: grid;
   grid-template-columns: 22px 18px 32px minmax(0, 1fr) 14px;
   align-items: center;
@@ -234,11 +242,11 @@
   border-bottom: 1px solid rgb(255 255 255 / 5%);
 }
 
-.practice-timing-tower-row:last-child {
+.live-timing-tower-row:last-child {
   border-bottom: 0;
 }
 
-.practice-timing-tower-position {
+.live-timing-tower-position {
   display: grid;
   place-items: center;
   align-self: stretch;
@@ -247,27 +255,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-.practice-timing-tower-position.leader {
+.live-timing-tower-position.leader {
   background: #e10600;
   color: #fff;
   font-weight: 900;
 }
 
-.practice-timing-tower-team {
+.live-timing-tower-team {
   display: grid;
   place-items: center;
   width: 18px;
   height: 18px;
 }
 
-.practice-timing-tower-team img {
+.live-timing-tower-team img {
   display: block;
   width: 14px;
   height: 14px;
   object-fit: contain;
 }
 
-.practice-timing-tower-code {
+.live-timing-tower-code {
   overflow: hidden;
   color: #fff;
   font-family: PitwallFutura, sans-serif;
@@ -278,7 +286,7 @@
   white-space: nowrap;
 }
 
-.practice-timing-tower-gap {
+.live-timing-tower-gap {
   overflow: hidden;
   color: rgb(255 255 255 / 85%);
   font-family: PitwallFutura, sans-serif;
@@ -291,7 +299,7 @@
   white-space: nowrap;
 }
 
-.practice-timing-tower-tyre {
+.live-timing-tower-tyre {
   display: grid;
   place-items: center;
   color: #f3f4f6;
@@ -300,11 +308,11 @@
   font-weight: 700;
 }
 
-.practice-timing-tower-tyre.soft { color: #ef4444; }
-.practice-timing-tower-tyre.medium { color: #facc15; }
-.practice-timing-tower-tyre.hard { color: #f3f4f6; }
-.practice-timing-tower-tyre.intermediate { color: #22c55e; }
-.practice-timing-tower-tyre.wet { color: #3b82f6; }
+.live-timing-tower-tyre.soft { color: #ef4444; }
+.live-timing-tower-tyre.medium { color: #facc15; }
+.live-timing-tower-tyre.hard { color: #f3f4f6; }
+.live-timing-tower-tyre.intermediate { color: #22c55e; }
+.live-timing-tower-tyre.wet { color: #3b82f6; }
 
 .practice-live-cards { min-width: 0; }
 .practice-live-cards .practice-no-live-drivers {
@@ -367,42 +375,44 @@
 }
 
 @media (max-width: 600px) {
-  .practice-live-timing-layout {
+  .practice-live-timing-layout,
+  .qualifying-live-timing-layout {
     grid-template-columns: minmax(130px, 150px) minmax(0, 1fr);
     gap: 8px;
   }
 
-  .practice-timing-tower-row {
+  .live-timing-tower-row {
     grid-template-columns: 20px 16px 29px minmax(0, 1fr) 13px;
   }
 
-  .practice-timing-tower-position { font-size: 0.46rem; }
-  .practice-timing-tower-code { font-size: 0.56rem; }
-  .practice-timing-tower-gap { font-size: 0.52rem; }
-  .practice-timing-tower-tyre { font-size: 0.48rem; }
-  .practice-timing-tower-team { width: 16px; }
-  .practice-timing-tower-team img { width: 12px; height: 12px; }
+  .live-timing-tower-position { font-size: 0.46rem; }
+  .live-timing-tower-code { font-size: 0.56rem; }
+  .live-timing-tower-gap { font-size: 0.52rem; }
+  .live-timing-tower-tyre { font-size: 0.48rem; }
+  .live-timing-tower-team { width: 16px; }
+  .live-timing-tower-team img { width: 12px; height: 12px; }
 }
 
 @media (max-width: 380px) {
-  .practice-live-timing-layout {
+  .practice-live-timing-layout,
+  .qualifying-live-timing-layout {
     grid-template-columns: minmax(118px, 132px) minmax(0, 1fr);
     gap: 6px;
   }
 
-  .practice-timing-tower-row {
+  .live-timing-tower-row {
     grid-template-columns: 18px 14px 27px minmax(0, 1fr) 12px;
     column-gap: 2px;
   }
 
-  .practice-timing-tower-team { width: 14px; }
-  .practice-timing-tower-team img { width: 10px; height: 10px; }
-  .practice-timing-tower-position,
-  .practice-timing-tower-code,
-  .practice-timing-tower-gap { font-size: 0.49rem; }
+  .live-timing-tower-team { width: 14px; }
+  .live-timing-tower-team img { width: 10px; height: 10px; }
+  .live-timing-tower-position,
+  .live-timing-tower-code,
+  .live-timing-tower-gap { font-size: 0.49rem; }
 
-  .practice-timing-tower-position { font-size: 0.42rem; }
-  .practice-timing-tower-tyre { font-size: 0.44rem; }
+  .live-timing-tower-position { font-size: 0.42rem; }
+  .live-timing-tower-tyre { font-size: 0.44rem; }
 }
 
 .timing-battle {

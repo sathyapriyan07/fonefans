@@ -397,7 +397,7 @@ function useQualifyingRowMotion() {
     });
     previousRows.current = nextRows;
 
-    const towerNodes = [...document.querySelectorAll('.practice-timing-tower-row[data-driver-id]')];
+    const towerNodes = [...document.querySelectorAll('.live-timing-tower-row[data-driver-id]')];
     const nextTowerRows = new Map();
     towerNodes.forEach((node, index) => {
       const id = node.dataset.driverId;
@@ -523,15 +523,14 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
       </div>}
   </>;
 }
-function PracticeTimingTower({ rows, remaining, phase }) {
+function LiveTimingTower({ rows, remaining, session }) {
   const leader = rows.find(row => Number.isFinite(row.bestLap));
-  const session = ({ practice1: 'FP1', practice2: 'FP2', practice3: 'FP3' })[phase] || 'PRACTICE';
-  return <section className="practice-timing-tower" aria-label={`${session} live timing tower`}>
-    <header className="practice-timing-tower-header">
-      <strong className="practice-timing-tower-session">{session}</strong>
-      <strong className="practice-timing-tower-clock">{qualifyingClock(remaining)}</strong>
+  return <section className="live-timing-tower" aria-label={`${session} live timing tower`}>
+    <header className="live-timing-tower-header">
+      <strong className="live-timing-tower-session">{session}</strong>
+      <strong className="live-timing-tower-clock">{qualifyingClock(remaining)}</strong>
     </header>
-    <div className="practice-timing-tower-rows" role="list">
+    <div className="live-timing-tower-rows" role="list">
       {rows.map((row, index) => {
         const hasBestLap = Number.isFinite(row.bestLap);
         const gap = hasBestLap && leader
@@ -543,12 +542,12 @@ function PracticeTimingTower({ rows, remaining, phase }) {
           || row.driver?.name?.trim().split(/\s+/).pop()?.slice(0, 3).toUpperCase()
           || '—';
         const compound = row.tyreCompound || '';
-        return <div className="practice-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} role="listitem">
-          <strong className={`practice-timing-tower-position${index === 0 ? ' leader' : ''}`}>{index + 1}</strong>
-          <span className="practice-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
-          <strong className="practice-timing-tower-code">{driverCode}</strong>
-          <span className="practice-timing-tower-gap" title={hasBestLap ? `${gap} to P1` : gap}>{gap}</span>
-          <strong className={`practice-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong>
+        return <div className="live-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} role="listitem">
+          <strong className={`live-timing-tower-position${index === 0 ? ' leader' : ''}`}>{index + 1}</strong>
+          <span className="live-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
+          <strong className="live-timing-tower-code">{driverCode}</strong>
+          <span className="live-timing-tower-gap" title={hasBestLap ? `${gap} to P1` : gap}>{gap}</span>
+          <strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong>
         </div>;
       })}
     </div>
@@ -2787,7 +2786,7 @@ export function Simulate() {
               return <>
                 <div className="session-control-card">
                   <div className="qualifying-status">
-                    <div><span className="eyebrow">{PHASE_LABELS[phase]} · {qualifyingSession.session} · {qualifyingSession.fieldSize} CARS</span><strong className="qualifying-clock">{qualifyingClock(clockRemaining)}</strong></div>
+                    <div><span className="eyebrow">{PHASE_LABELS[phase]} · {qualifyingSession.session} · {qualifyingSession.fieldSize} CARS</span></div>
                     <span className={`qualifying-control ${redActive?'red':flagShown?'complete':'green'}`}>{redActive?'RED FLAG':flagShown?'CHEQUERED FLAG':'LIVE TIMING'}</span>
                     <span className="qualifying-weather">{qualifyingWeather?.wetness>=0.65?'WET':qualifyingWeather?.wetness>=0.3?'DAMP':'DRY'} TRACK</span>
                   </div>
@@ -2803,16 +2802,19 @@ export function Simulate() {
                     {qualifyingSessionIsCurrent&&!completed&&<button type="button" className="qualifying-skip" onClick={skipQualifying}>Skip simulation</button>}
                   </div>
                 </div>
-                <LiveTimingCards
-                  rows={qualifyingLiveRows}
-                  fastestSectors={qualifyingFastestSectors}
-                  elapsed={qualifyingElapsed}
-                  qualifying
-                  qualifyingSegment={qualifyingSession.session}
-                  dropStart={dropStart}
-                  eliminatedIds={eliminatedIds}
-                  completed={completed}
-                />
+                <div className="qualifying-live-timing-layout">
+                  <LiveTimingTower rows={qualifyingLiveRows} remaining={clockRemaining} session={qualifyingSession.session} />
+                  <LiveTimingCards
+                    rows={qualifyingLiveRows}
+                    fastestSectors={qualifyingFastestSectors}
+                    elapsed={qualifyingElapsed}
+                    qualifying
+                    qualifyingSegment={qualifyingSession.session}
+                    dropStart={dropStart}
+                    eliminatedIds={eliminatedIds}
+                    completed={completed}
+                  />
+                </div>
                 {completed&&<div className="qualifying-eliminations"><strong>{qualifyingSession.eliminated.length?`${qualifyingSession.eliminated.length} eliminated`:qualifyingSession.session.endsWith('3')?'Final session complete':'No eliminations'}</strong>
                   {qualifyingSession.eliminated.length>0&&<span>{qualifyingSession.eliminated.map((row,index)=>`P${row.sessionPosition} ${row.driver?.code||row.driver?.name}`).join(' · ')}</span>}
                 </div>}
@@ -2836,7 +2838,11 @@ export function Simulate() {
                 </div>
               </div>
               <div className="practice-live-timing-layout">
-                <PracticeTimingTower rows={practiceLiveRows} remaining={currentPractice.duration - practiceElapsed} phase={phase} />
+                <LiveTimingTower
+                  rows={practiceLiveRows}
+                  remaining={currentPractice.duration - practiceElapsed}
+                  session={({ practice1: 'FP1', practice2: 'FP2', practice3: 'FP3' })[phase] || 'PRACTICE'}
+                />
                 <div className="practice-live-cards">
                   <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice activeOnly />
                 </div>
