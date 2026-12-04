@@ -46,7 +46,7 @@ export default function App(){
  return <>
  <header className="app-header">
   <NavLink to="/" className="app-brand" onClick={()=>setMobileMenuOpen(false)}>Pitwall</NavLink>
-  <button type="button" className="mobile-menu-toggle" aria-expanded={mobileMenuOpen} aria-controls="primary-navigation" onClick={()=>setMobileMenuOpen(open=>!open)}>{mobileMenuOpen?'Close':'Menu'}</button>
+  <button type="button" className="mobile-menu-toggle" aria-label={mobileMenuOpen?'Close navigation menu':'Open navigation menu'} aria-expanded={mobileMenuOpen} aria-controls="primary-navigation" onClick={()=>setMobileMenuOpen(open=>!open)}>{mobileMenuOpen?'Close':'Menu'}</button>
   <nav id="primary-navigation" className={`primary-nav${mobileMenuOpen?' is-open':''}`} aria-label="Main navigation">
    {sections.map(([label,links])=>{
     const active=links.some(([path])=>location.pathname===path||location.pathname.startsWith(`${path}/`));

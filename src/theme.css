@@ -1,5 +1,5 @@
 :root {
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-synthesis: none;
   text-transform: uppercase;
   color-scheme: dark;
@@ -83,11 +83,11 @@
 }
 
 .race-live .live-timing-table .live-driver-name > span:first-child {
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
 }
 
 .race-live .live-timing-table .live-driver-surname {
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
 }
 
 * {
@@ -104,9 +104,16 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--text);
-  font: 400 15px/1.5 PitwallFutura, sans-serif;
+  font: 400 15px/1.5 Khand, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+pre,
+code,
+kbd,
+samp {
+  font-family: Khand, sans-serif;
 }
 
 #root {
@@ -116,7 +123,7 @@ body {
 h1,
 h2,
 .app-brand {
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-weight: 700;
 }
 
@@ -137,7 +144,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -160,7 +167,7 @@ button,
 select,
 input,
 textarea {
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
 }
 
 button,
@@ -2102,7 +2109,7 @@ th {
 
 .practice-best-lap-copy strong {
   overflow: hidden;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.74rem;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -2182,7 +2189,7 @@ th {
 .live-timing-card-last-name {
   min-width: 0;
   overflow: hidden;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -2250,7 +2257,7 @@ th {
   max-width: 100%;
   overflow: hidden;
   color: rgb(255 255 255 / 60%);
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2372,7 +2379,7 @@ th {
 .session-result-bar-last-name {
   min-width: 0;
   overflow: hidden;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -2461,7 +2468,7 @@ th {
   border-radius: 6px;
   background: transparent;
   color: #f4f4f5;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
 }
 
 .session-control-card .qualifying-status,
@@ -2491,7 +2498,7 @@ th {
 .session-control-card .race-status .eyebrow {
   margin: 0;
   color: rgb(255 255 255 / 70%);
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2501,7 +2508,7 @@ th {
 .session-control-card .qualifying-clock,
 .session-control-card .race-status > div:first-child > strong {
   color: #fff;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 1.75rem;
   font-style: normal;
   font-variant-numeric: tabular-nums;
@@ -2518,7 +2525,7 @@ th {
   border-radius: 4px;
   background: transparent;
   color: #fff;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.66rem;
   font-style: normal;
   font-weight: 800;
@@ -2548,7 +2555,7 @@ th {
 .session-control-card .qualifying-weather {
   flex: 0 0 auto;
   color: rgb(255 255 255 / 80%);
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2587,7 +2594,7 @@ th {
   border-radius: 4px;
   background: transparent !important;
   color: #f4f4f5 !important;
-  font-family: PitwallFutura, sans-serif !important;
+  font-family: Khand, sans-serif !important;
   font-size: 0.72rem;
   font-style: normal !important;
   font-weight: 700;
@@ -2625,7 +2632,7 @@ th {
   border-radius: 3px;
   background: transparent !important;
   color: #fff !important;
-  font-family: PitwallFutura, sans-serif !important;
+  font-family: Khand, sans-serif !important;
   font-size: 0.7rem;
   font-style: normal;
 }
@@ -2758,7 +2765,7 @@ th {
   background: transparent !important;
   color: #f4f4f5 !important;
   cursor: pointer;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2837,7 +2844,7 @@ th {
 .practice-reserve-heading h4 {
   margin: 0;
   color: #f4f4f5;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.9rem;
   font-weight: 700;
 }
@@ -2845,7 +2852,7 @@ th {
 .practice-reserve-heading p {
   margin: 4px 0 0;
   color: rgb(255 255 255 / 60%);
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.75rem;
 }
 
@@ -2893,7 +2900,7 @@ th {
 .practice-substitution-team > strong {
   min-width: 0;
   overflow: hidden;
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -2903,7 +2910,7 @@ th {
 .practice-reserve-panel .practice-substitution-note {
   overflow: hidden;
   color: rgb(255 255 255 / 60%);
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.7rem;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -2912,7 +2919,7 @@ th {
 
 .practice-substitution-status {
   color: rgb(255 255 255 / 60%);
-  font-family: PitwallFutura, sans-serif;
+  font-family: Khand, sans-serif;
   font-size: 0.7rem;
 }
 
@@ -2934,7 +2941,7 @@ th {
   background: #262626;
   color: #e4e4e7;
   cursor: pointer;
-  font-family: PitwallFutura, sans-serif !important;
+  font-family: Khand, sans-serif !important;
   font-size: 0.65rem;
   font-weight: 500;
   text-align: center;
