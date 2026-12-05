@@ -351,6 +351,27 @@ function SessionResultBars({ entries, race, phaseLabel, fastestLap, getPosition 
     })}
   </section>;
 }
+function PracticeTimingTable({ rows }) {
+  const leader = rows.find(row => Number.isFinite(row.bestLap));
+  return <section className="practice-live-classification" aria-labelledby="practice-live-classification-title">
+    <div className="section-title"><h3 id="practice-live-classification-title">Live classification</h3><p>Sorted by best lap</p></div>
+    <div className="scroll">
+      <table className="race-table practice-live-table">
+        <thead><tr><th>POS</th><th>DRIVER</th><th>GAP</th><th>LAST LAP</th><th>BEST LAP</th><th>LAPS</th><th>STATUS</th></tr></thead>
+        <tbody>{rows.map((row, index) => {
+          const hasBestLap = Number.isFinite(row.bestLap);
+          const gap = !hasBestLap || !leader || row === leader ? '—' : `+${(row.bestLap - leader.bestLap).toFixed(3)}`;
+          return <tr key={row.driver?.id || index} className={row === leader ? 'leader' : ''}>
+            <td className="position-cell">{hasBestLap ? index + 1 : '—'}</td>
+            <td><span className="driver-result"><span className="team-logo">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span><strong>{row.driver?.name || '—'}</strong></span></td>
+            <td>{gap}</td><td>{formatTime(row.lastLap)}</td><td>{formatTime(row.bestLap)}</td>
+            <td>{row.completedLaps || 0}</td><td>{row.currentStatus || 'In garage'}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+  </section>;
+}
 function StartingGrid({ entries, race }) {
   const ordered = entries.map((entry, index) => ({
     ...entry,
@@ -2071,7 +2092,7 @@ export function Simulate() {
   const practiceLiveRows = currentPractice ? (() => {
     const rows = new Map(currentPractice.results.map(row => [String(row.driver?.id), {
       ...row, bestLap: Infinity, lastLap: null, sectors: [], currentSectors: [], sectorColors: [],
-      currentStatus: 'In garage', currentSectorStartedAt: null, lap: 0, tyreCompound: null
+      currentStatus: 'In garage', currentSectorStartedAt: null, lap: 0, completedLaps: 0, tyreCompound: null
     }]));
     for (const event of practiceEvents) {
       const row = rows.get(String(event.driverId));
@@ -2090,6 +2111,7 @@ export function Simulate() {
         const personalBest = row.bestLap;
         const sessionBest = Math.min(...[...rows.values()].map(item => item.bestLap).filter(Number.isFinite));
         row.lastLap = event.lapTime;
+        row.completedLaps = event.lap;
         row.lapDelta = Number.isFinite(personalBest) ? event.lapTime - personalBest : null;
         row.lapFlashKind = !Number.isFinite(sessionBest) || event.lapTime < sessionBest ? 'purple' : !Number.isFinite(personalBest) || event.lapTime < personalBest ? 'green' : 'yellow';
         row.lapFlashKey = String(event.t);
@@ -2848,6 +2870,7 @@ export function Simulate() {
                   <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice activeOnly />
                 </div>
               </div>
+              <PracticeTimingTable rows={practiceLiveRows} />
             </section>}
             <label className="strategy-toggle practice-reserve-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
             {reserveDriversEnabled && <section className="practice-reserve-panel">
@@ -3001,7 +3024,7 @@ export function Simulate() {
               {!!raceState.events.length && <div className="race-events"><h3>Race control</h3>{raceState.events.slice(-6).reverse().map((event, index) => <p key={`${event.type}-${event.lap}-${index}`}><strong>L{event.lap}</strong> · {event.type.replaceAll('_', ' ')}{event.reason ? ` — ${event.reason}` : ''}</p>)}</div>}
             </>}
           </div>}
-          {phaseResult && phase !== 'race' && phase !== 'sprint' && (isPractice || isQualifying
+          {phaseResult && phase !== 'race' && phase !== 'sprint' && (isPractice ? null : isQualifying
             ? <div className="results-panel session-result-bars-panel">
               <SessionResultBars entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} fastestLap={fastestSessionLap} getPosition={getPosition} />
             </div>

@@ -315,6 +315,17 @@
 .live-timing-tower-tyre.wet { color: #3b82f6; }
 
 .practice-live-cards { min-width: 0; }
+.practice-live-classification { min-width: 0; margin-top: 12px; }
+.practice-live-classification .section-title { margin: 0 0 8px; }
+.practice-live-table { min-width: 680px; }
+.practice-live-table th,
+.practice-live-table td { padding: 8px 10px; white-space: nowrap; }
+.practice-live-table th:first-child,
+.practice-live-table td:first-child { width: 58px; }
+.practice-live-table th:nth-child(2),
+.practice-live-table td:nth-child(2) { min-width: 180px; }
+.practice-live-table .driver-result { gap: 7px; }
+.practice-live-table .position-cell { font-size: 0.9rem; }
 .practice-live-cards .practice-no-live-drivers {
   margin: 0;
   padding: 10px;
