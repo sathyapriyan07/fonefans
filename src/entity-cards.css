@@ -129,9 +129,11 @@
 .admin-crud-toolbar>div{display:flex;gap:5px}
 .admin-crud-toolbar button{padding:6px 9px;font-size:.66rem}
 .admin-crud-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.admin-crud-table{min-width:720px}
+.admin-crud-table th,.admin-crud-table td{max-width:120px;min-width:64px;padding:5px 6px;font-size:.62rem;line-height:1.2;white-space:nowrap}
+.admin-crud-table td{overflow:hidden;text-overflow:ellipsis}
+.admin-crud-table td:last-child button{padding:3px 5px;font-size:.55rem}
 .admin-teams-table{table-layout:fixed;min-width:900px}
-.admin-teams-table th,.admin-teams-table td{padding:5px 6px;font-size:.62rem;line-height:1.2}
-.admin-teams-table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .admin-team-logo-preview{display:block;width:48px;height:30px;object-fit:contain}
 .results-table-controls{display:grid;grid-template-columns:minmax(130px,1fr) minmax(140px,.8fr) minmax(120px,.65fr) auto;align-items:end;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
 .results-table-controls label{display:grid;gap:4px;min-width:0;font-size:.62rem;font-weight:700}
@@ -261,4 +263,27 @@
  .race-detail-heading{padding:12px}
  .race-detail-metrics{gap:8px}
  .race-detail-metrics>div{padding:10px}
+}
+@media(max-width:600px){
+ .admin-teams-table [data-column="logo_detailed"],
+ .admin-teams-table [data-column="logo_normal"],
+ .admin-teams-table [data-column="color"],
+ .admin-teams-table [data-column="performance"]{display:none}
+ .admin-teams-table th[data-column="name"],
+ .admin-teams-table td[data-column="name"]{width:65%}
+ .admin-teams-table th[data-column="actions"],
+ .admin-teams-table td[data-column="actions"]{width:35%}
+ .admin-crud-table:not(.admin-teams-table){min-width:620px}
+ .admin-crud-table th,.admin-crud-table td{padding:4px;font-size:.55rem}
+ .admin-crud-table td:last-child button{padding:3px 4px;font-size:.5rem}
+ .admin-crud-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;margin-bottom:10px}
+ .admin-crud-form label{min-width:0;gap:3px;font-size:.57rem;overflow-wrap:anywhere}
+ .admin-crud-form input:not([type="checkbox"]),
+ .admin-crud-form select,
+ .admin-crud-form textarea{width:100%;min-width:0;min-height:30px;padding:5px 6px;font-size:.58rem}
+ .admin-crud-form input[type="file"]{padding:0;font-size:.5rem}
+ .admin-crud-form textarea{min-height:64px}
+ .admin-crud-form .image-preview{max-height:54px;margin-top:3px}
+ .admin-crud-form label>button{padding:3px 5px;font-size:.55rem}
+ .admin-crud-form .row button{padding:5px 8px;font-size:.6rem}
 }
