@@ -1188,47 +1188,40 @@ th {
 .session-timeline {
   position: relative;
   display: flex;
-  gap: 0;
+  gap: 2px;
   overflow-x: auto;
-  background: var(--surface);
+  margin: 12px 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  scrollbar-width: none;
+}
+
+.session-timeline::-webkit-scrollbar {
+  display: none;
 }
 
 .session-step {
   position: relative;
   z-index: 0;
-  display: grid;
-  flex: 1 0 112px;
-  justify-items: center;
-  gap: 7px;
-  min-width: 112px;
-  padding: 12px 8px 10px;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 9px 7px;
   border: 0;
-  background: var(--surface);
-  text-align: center;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  text-align: left;
 }
 
 .session-step::after {
-  position: absolute;
-  z-index: 0;
-  top: 31px;
-  right: calc(-50% + 20px);
-  left: calc(50% + 20px);
-  height: 2px;
-  background: var(--line);
-  content: "";
-}
-
-.session-step.complete::after {
-  background: #33855e;
-}
-
-.session-step:last-child::after {
   display: none;
 }
 
 .session-step.current {
   border-bottom: 2px solid var(--red);
-  background: var(--surface-muted);
+  background: transparent;
 }
 
 .session-step.locked {
@@ -1237,50 +1230,43 @@ th {
 }
 
 .session-number {
-  position: relative;
-  z-index: 1;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line);
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border: 0;
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--line);
   color: var(--muted-text);
+  font-size: 0;
 }
 
 .session-step.current .session-number {
-  border-color: var(--red);
-  color: var(--red);
+  background: var(--red);
 }
 
 .session-step.complete .session-number {
-  border-color: #33855e;
   background: #33855e;
-  color: #fff;
 }
 
 .session-icon {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7;
+  display: none;
 }
 
 .session-step-label {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   color: var(--text);
-  font-size: 0.7rem;
+  font-size: 0.64rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .session-step-label small {
   color: var(--muted-text);
-  font-size: 0.58rem;
+  font-size: 0.52rem;
   font-weight: 500;
 }
 
@@ -1541,16 +1527,17 @@ th {
   .session-timeline {
     display: flex;
     overflow-x: auto;
-    border: 1px solid var(--line);
-    background: var(--surface);
+    border: 0;
+    background: transparent;
   }
 
   .session-step {
-    flex: 0 0 112px;
-    min-width: 112px;
+    flex: 0 0 auto;
+    min-width: 0;
     border: 0;
+    border-bottom: 2px solid transparent;
     border-radius: 0;
-    font-size: 0.68rem;
+    font-size: 0.64rem;
   }
 
   .session-step.current {
