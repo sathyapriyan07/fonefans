@@ -351,27 +351,6 @@ function SessionResultBars({ entries, race, phaseLabel, fastestLap, getPosition 
     })}
   </section>;
 }
-function PracticeTimingTable({ rows }) {
-  const leader = rows.find(row => Number.isFinite(row.bestLap));
-  return <section className="practice-live-classification" aria-labelledby="practice-live-classification-title">
-    <div className="section-title"><h3 id="practice-live-classification-title">Live classification</h3><p>Sorted by best lap</p></div>
-    <div className="scroll">
-      <table className="race-table practice-live-table">
-        <thead><tr><th>POS</th><th>DRIVER</th><th>GAP</th><th>LAST LAP</th><th>BEST LAP</th><th>LAPS</th><th>STATUS</th></tr></thead>
-        <tbody>{rows.map((row, index) => {
-          const hasBestLap = Number.isFinite(row.bestLap);
-          const gap = !hasBestLap || !leader || row === leader ? '—' : `+${(row.bestLap - leader.bestLap).toFixed(3)}`;
-          return <tr key={row.driver?.id || index} className={row === leader ? 'leader' : ''}>
-            <td className="position-cell">{hasBestLap ? index + 1 : '—'}</td>
-            <td><span className="driver-result"><span className="team-logo">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span><strong>{row.driver?.name || '—'}</strong></span></td>
-            <td>{gap}</td><td>{formatTime(row.lastLap)}</td><td>{formatTime(row.bestLap)}</td>
-            <td>{row.completedLaps || 0}</td><td>{row.currentStatus || 'In garage'}</td>
-          </tr>;
-        })}</tbody>
-      </table>
-    </div>
-  </section>;
-}
 function StartingGrid({ entries, race }) {
   const ordered = entries.map((entry, index) => ({
     ...entry,
@@ -549,29 +528,38 @@ function LiveTimingTower({ rows, remaining, session }) {
   const leader = rows.find(row => Number.isFinite(row.bestLap));
   return <section className="live-timing-tower" aria-label={`${session} live timing tower`}>
     <header className="live-timing-tower-header">
-      <strong className="live-timing-tower-session">{session}</strong>
-      <strong className="live-timing-tower-clock">{qualifyingClock(remaining)}</strong>
+      <div className="live-timing-tower-heading">
+        <strong className="live-timing-tower-session">{session} · LIVE TIMING</strong>
+        <span>{rows.length} CARS</span>
+      </div>
+      <div className="live-timing-tower-clock"><span>SESSION TIME</span><strong>{qualifyingClock(remaining)}</strong></div>
     </header>
-    <div className="live-timing-tower-rows" role="list">
-      {rows.map((row, index) => {
+    <div className="live-timing-tower-scroll">
+      <table className="live-timing-tower-table">
+        <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">BEST LAP</th><th scope="col">GAP</th><th scope="col">STATUS</th><th scope="col">TYRE</th></tr></thead>
+        <tbody>{rows.map((row, index) => {
         const hasBestLap = Number.isFinite(row.bestLap);
         const gap = hasBestLap && leader
           ? row === leader ? '+0.000' : `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}`
-          : row.currentStatus === 'Out lap' ? 'OUT LAP'
-            : row.currentStatus === 'Flying lap' ? 'FLYING'
-              : row.currentStatus === 'In lap' ? 'IN LAP' : 'NO TIME';
+          : '—';
         const driverCode = row.driver?.code?.trim().toUpperCase()
           || row.driver?.name?.trim().split(/\s+/).pop()?.slice(0, 3).toUpperCase()
           || '—';
         const compound = row.tyreCompound || '';
-        return <div className="live-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} role="listitem">
-          <strong className={`live-timing-tower-position${index === 0 ? ' leader' : ''}`}>{index + 1}</strong>
-          <span className="live-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
-          <strong className="live-timing-tower-code">{driverCode}</strong>
-          <span className="live-timing-tower-gap" title={hasBestLap ? `${gap} to P1` : gap}>{gap}</span>
-          <strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong>
-        </div>;
-      })}
+        const status = row.currentStatus || 'In garage';
+        const statusClass = status.toLowerCase().replaceAll(' ', '-');
+        return <tr className="live-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} style={{ '--team-color': row.team?.color || '#d3202f' }}>
+          <td><strong className={`live-timing-tower-position${index === 0 ? ' leader' : ''}`}>{index + 1}</strong></td>
+          <td><span className="live-timing-tower-driver">
+            <span className="live-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
+            <strong className="live-timing-tower-code">{driverCode}</strong>
+          </span></td>
+          <td className="live-timing-tower-lap">{hasBestLap ? formatTime(row.bestLap) : '—'}</td>
+          <td className="live-timing-tower-gap" title={hasBestLap ? `${gap} to P1` : 'No gap available'}>{gap}</td>
+          <td><span className={`live-timing-tower-status ${statusClass}`}>{status}</span></td>
+          <td><strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong></td>
+        </tr>;
+      })}</tbody></table>
     </div>
   </section>;
 }
@@ -2092,7 +2080,7 @@ export function Simulate() {
   const practiceLiveRows = currentPractice ? (() => {
     const rows = new Map(currentPractice.results.map(row => [String(row.driver?.id), {
       ...row, bestLap: Infinity, lastLap: null, sectors: [], currentSectors: [], sectorColors: [],
-      currentStatus: 'In garage', currentSectorStartedAt: null, lap: 0, completedLaps: 0, tyreCompound: null
+      currentStatus: 'In garage', currentSectorStartedAt: null, lap: 0, tyreCompound: null
     }]));
     for (const event of practiceEvents) {
       const row = rows.get(String(event.driverId));
@@ -2111,7 +2099,6 @@ export function Simulate() {
         const personalBest = row.bestLap;
         const sessionBest = Math.min(...[...rows.values()].map(item => item.bestLap).filter(Number.isFinite));
         row.lastLap = event.lapTime;
-        row.completedLaps = event.lap;
         row.lapDelta = Number.isFinite(personalBest) ? event.lapTime - personalBest : null;
         row.lapFlashKind = !Number.isFinite(sessionBest) || event.lapTime < sessionBest ? 'purple' : !Number.isFinite(personalBest) || event.lapTime < personalBest ? 'green' : 'yellow';
         row.lapFlashKey = String(event.t);
@@ -2870,7 +2857,6 @@ export function Simulate() {
                   <LiveTimingCards rows={practiceLiveRows} fastestSectors={practiceFastestSectors} elapsed={practiceElapsed} practice activeOnly />
                 </div>
               </div>
-              <PracticeTimingTable rows={practiceLiveRows} />
             </section>}
             <label className="strategy-toggle practice-reserve-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
             {reserveDriversEnabled && <section className="practice-reserve-panel">
