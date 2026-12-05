@@ -246,7 +246,7 @@
 
 .live-timing-tower-table {
   width: 100%;
-  min-width: 620px;
+  min-width: 560px;
   border-collapse: collapse;
   background: #000;
   color: #fff;
@@ -265,14 +265,16 @@
 
 .live-timing-tower-table th:first-child,
 .live-timing-tower-table td:first-child { width: 54px; text-align: center; }
-.live-timing-tower-table th:nth-child(2) { width: 38%; }
-.live-timing-tower-table th:nth-child(3),
-.live-timing-tower-table th:nth-child(4) { width: 15%; }
-.live-timing-tower-table th:nth-child(5) { width: 19%; }
+.live-timing-tower-table th:nth-child(2) { width: 48%; }
+.live-timing-tower-table th:nth-child(3) { width: 20%; }
+.live-timing-tower-table th:nth-child(4) { width: 22%; }
 .live-timing-tower-table th:last-child,
 .live-timing-tower-table td:last-child { width: 60px; text-align: center; }
 
-.live-timing-tower-row { height: 44px; }
+.live-timing-tower-row {
+  height: 44px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team-color) 20%, transparent), transparent 80%);
+}
 .live-timing-tower-row td {
   padding: 5px 10px;
   border-bottom: 1px solid rgb(255 255 255 / 7%);
@@ -280,7 +282,6 @@
   white-space: nowrap;
 }
 .live-timing-tower-row:last-child td { border-bottom: 0; }
-.live-timing-tower-row > td:first-child { border-left: 3px solid var(--team-color); }
 
 .live-timing-tower-position {
   display: inline-grid;
@@ -290,11 +291,6 @@
   color: #fff;
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
-}
-
-.live-timing-tower-position.leader {
-  background: #e10600;
-  font-weight: 900;
 }
 
 .live-timing-tower-driver {
@@ -321,12 +317,8 @@
   white-space: nowrap;
 }
 
-.live-timing-tower-lap,
-.live-timing-tower-gap {
+.live-timing-tower-time-gap {
   font-variant-numeric: tabular-nums;
-}
-
-.live-timing-tower-gap {
   color: rgb(255 255 255 / 75%);
 }
 
@@ -419,13 +411,25 @@
 }
 
 @media (max-width: 600px) {
-  .live-timing-tower-table { min-width: 570px; }
+  .live-timing-tower-scroll { overflow-x: hidden; }
+  .live-timing-tower-table { min-width: 0; table-layout: fixed; }
   .live-timing-tower-table th,
-  .live-timing-tower-row td { padding-right: 7px; padding-left: 7px; }
-  .live-timing-tower-driver { gap: 6px; }
-  .live-timing-tower-team { flex-basis: 21px; width: 21px; }
-  .live-timing-tower-team img { width: 18px; height: 18px; }
-  .live-timing-tower-code { font-size: 0.65rem; }
+  .live-timing-tower-row td { padding: 5px 2px; font-size: 0.52rem; }
+  .live-timing-tower-row { height: 32px; }
+  .live-timing-tower-table th:first-child,
+  .live-timing-tower-table td:first-child { width: 34px; }
+  .live-timing-tower-table th:nth-child(2) { width: 36%; }
+  .live-timing-tower-table th:nth-child(3) { width: 17%; }
+  .live-timing-tower-table th:nth-child(4) { width: 23%; }
+  .live-timing-tower-table th:last-child,
+  .live-timing-tower-table td:last-child { width: 34px; }
+  .live-timing-tower-position { min-width: 20px; min-height: 20px; font-size: 0.48rem; }
+  .live-timing-tower-driver { gap: 4px; }
+  .live-timing-tower-team { flex-basis: 18px; width: 18px; height: 18px; }
+  .live-timing-tower-team img { width: 16px; height: 16px; }
+  .live-timing-tower-code { font-size: 0.56rem; }
+  .live-timing-tower-status { font-size: 0.48rem; }
+  .live-timing-tower-tyre { min-width: 20px; min-height: 20px; font-size: 0.5rem; }
 }
 
 .timing-battle {

@@ -536,12 +536,12 @@ function LiveTimingTower({ rows, remaining, session }) {
     </header>
     <div className="live-timing-tower-scroll">
       <table className="live-timing-tower-table">
-        <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">BEST LAP</th><th scope="col">GAP</th><th scope="col">STATUS</th><th scope="col">TYRE</th></tr></thead>
+        <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">GAP</th><th scope="col">STATUS</th><th scope="col">TYRE</th></tr></thead>
         <tbody>{rows.map((row, index) => {
         const hasBestLap = Number.isFinite(row.bestLap);
-        const gap = hasBestLap && leader
-          ? row === leader ? '+0.000' : `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}`
-          : '—';
+        const timeOrGap = index === 0
+          ? hasBestLap ? formatTime(row.bestLap) : '—'
+          : hasBestLap && leader ? `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}` : '—';
         const driverCode = row.driver?.code?.trim().toUpperCase()
           || row.driver?.name?.trim().split(/\s+/).pop()?.slice(0, 3).toUpperCase()
           || '—';
@@ -549,13 +549,12 @@ function LiveTimingTower({ rows, remaining, session }) {
         const status = row.currentStatus || 'In garage';
         const statusClass = status.toLowerCase().replaceAll(' ', '-');
         return <tr className="live-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} style={{ '--team-color': row.team?.color || '#d3202f' }}>
-          <td><strong className={`live-timing-tower-position${index === 0 ? ' leader' : ''}`}>{index + 1}</strong></td>
+          <td><strong className="live-timing-tower-position">{index + 1}</strong></td>
           <td><span className="live-timing-tower-driver">
             <span className="live-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
             <strong className="live-timing-tower-code">{driverCode}</strong>
           </span></td>
-          <td className="live-timing-tower-lap">{hasBestLap ? formatTime(row.bestLap) : '—'}</td>
-          <td className="live-timing-tower-gap" title={hasBestLap ? `${gap} to P1` : 'No gap available'}>{gap}</td>
+          <td className="live-timing-tower-time-gap" title={hasBestLap && index > 0 ? `${timeOrGap} to P1` : index === 0 ? 'Leader best lap' : 'No gap available'}>{timeOrGap}</td>
           <td><span className={`live-timing-tower-status ${statusClass}`}>{status}</span></td>
           <td><strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong></td>
         </tr>;
