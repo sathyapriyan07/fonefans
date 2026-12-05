@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { sb } from './supabase.js'; import { activateDriverBoost, advanceRaceIfRunning, advanceRaceLap, applyDriverPerformanceBoosts, applyPracticeSubstitutions, applyTeamPerformanceBoosts, calculateStandings, calculateTeammateHeadToHead, createRaceState, getBestCareerPositions, getCareerChampionships, getCareerRecords, getCareerStats, getClassification, getTeamCareerStats, getWeekendAwards, getWeekendPhases, practice, requiresMandatoryDryTyreCompounds, setDriverRaceAdjustments, setPitInstruction, setTeamRaceAdjustments, simulateQualifyingWeekend } from './sim.js';
+import SearchableSelect from './SearchableSelect.jsx';
 import './liveTiming.css';
 import './dashboard.css';
 import { CAR_ATTRIBUTES, CAR_OVERALL_ATTRIBUTES, getCarOverall, getCarScore, getNearestCarYear, rankCarsByAttribute } from './carRatings.js';
@@ -2567,7 +2568,7 @@ export function Simulate() {
       {selectedRace && <div className="race-round">Round <strong>{selectedRace.round || '—'}</strong></div>}
     </div>
     <div className="simulation-navigation">
-      <label>Season grid<select value={gid} onChange={e => { setNextRaceNotice(''); setG(e.target.value); setR('') }}><option value="">Choose a grid</option>{grids.data?.map(g => <option key={g.id} value={g.id}>{g.name} · {g.year}</option>)}</select></label>
+      <label>Season grid<SearchableSelect value={gid} placeholder="Choose a grid" disabled={grids.loading} options={(grids.data || []).map(g => ({ value: g.id, label: `${g.name} · ${g.year}` }))} onChange={value => { setNextRaceNotice(''); setG(value); setR('') }} /></label>
       <div className="tabs" role="tablist" aria-label="Simulation sections">
         <button type="button" role="tab" aria-selected={simulationTab === 'weekend'} className={simulationTab === 'weekend' ? 'on' : ''} onClick={() => { setSimulationTab('weekend'); selectRace(upcomingRace?.id) }}>Race weekend</button>
         <button type="button" role="tab" aria-selected={simulationTab === 'standings'} className={simulationTab === 'standings' ? 'on' : ''} onClick={() => setSimulationTab('standings')}>Standings</button>
@@ -2686,7 +2687,7 @@ export function Simulate() {
       </div>
     </section> : <div className="weekend-empty"><h3>Choose a season grid</h3><p>Select a grid above to manage team performance.</p></div> : <>
       <div className="weekend-select">
-        <label>Grand Prix<select value={rid} onChange={e => selectRace(e.target.value)} disabled={!grid || races.loading}><option value="">Choose a race</option>{races.data?.map(r => <option key={r.id} value={r.id}>R{r.round} · {r.name}</option>)}</select></label>
+        <label>Grand Prix<SearchableSelect value={rid} placeholder="Choose a race" disabled={!grid || races.loading} options={(races.data || []).map(r => ({ value: r.id, label: `R${r.round} · ${r.name}` }))} onChange={selectRace} /></label>
         <label>Weather<select value={weatherMode} onChange={e => setWeatherMode(e.target.value)}><option value="dry">Dry</option><option value="variable">Changeable</option><option value="wet">Wet</option></select></label>
         <button className="btn weekend-start" disabled={!grid || !selectedRace || entries.length < 2 || resultSaveSaving || resultSaveQueueRef.current.length > 0} onClick={startWeekend}>
           {resultSaveSaving ? 'Saving results…' : weekendStarted ? 'Restart weekend' : 'Start race weekend'}

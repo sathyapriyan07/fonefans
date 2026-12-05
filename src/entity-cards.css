@@ -70,8 +70,8 @@
 .race-calendar-table th{white-space:nowrap}
 .race-calendar-table td{font-size:.76rem}
 .race-calendar-status{display:inline-block;padding:3px 6px;background:var(--surface-muted);color:var(--muted-text);font-size:.62rem;font-weight:700;white-space:nowrap}
-.race-calendar-status.complete{background:#e5f2e9;color:#267348}
-.race-calendar-status.upcoming{background:#fff1e0;color:#9a5615}
+.race-calendar-status.complete{background:var(--surface-muted);color:#73d39a}
+.race-calendar-status.upcoming{background:var(--surface-muted);color:#f0b76b}
 .race-detail{display:grid;gap:12px;min-width:0}
 .race-detail-back{width:fit-content;font-size:.72rem;font-weight:700;text-decoration:none}
 .race-detail-heading{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);align-items:center;gap:18px;padding:14px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--red)}
@@ -97,9 +97,7 @@
 .race-detail-table{min-width:700px;font-variant-numeric:tabular-nums}
 .race-detail-table th{white-space:nowrap}
 .race-detail-table td{font-size:.72rem}
-.race-detail-p1{background:#fff6e6}
-.race-detail-p2{background:#f0f3f5}
-.race-detail-p3{background:#f5ece7}
+.race-detail-p1,.race-detail-p2,.race-detail-p3{background:var(--surface-muted)}
 .admin-page{display:grid;gap:14px;min-width:0}
 .admin-page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .admin-page-heading .eyebrow{margin:0;color:var(--muted-text);font-size:.64rem;font-weight:800;letter-spacing:.1em}

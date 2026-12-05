@@ -1,0 +1,44 @@
+.searchable-select {
+  position: relative;
+  min-width: 0;
+}
+
+.searchable-select > input {
+  width: 100%;
+  min-width: 0;
+}
+
+.searchable-select-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 25;
+  max-height: 280px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 10px 24px #0005;
+  color: var(--text);
+}
+
+.searchable-select-options [role="option"] {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.78rem;
+}
+
+.searchable-select-options [role="option"].active,
+.searchable-select-options [role="option"]:hover {
+  background: var(--surface-muted);
+}
+
+.searchable-select-empty {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+}

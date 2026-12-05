@@ -1,6 +1,6 @@
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .app-header{position:relative;z-index:20;display:flex;align-items:center;gap:18px;min-height:72px;padding:12px 24px;background:var(--ink);border-bottom:4px solid var(--red);color:#fff}
-.app-brand{flex:0 0 auto;color:#fff;text-decoration:none;font-family:Khand,sans-serif;font-size:1.55rem;font-weight:900}
+.app-brand{flex:0 0 auto;color:#fff;text-decoration:none;font-family:Formula1Black,sans-serif;font-size:1.55rem;font-weight:900}
 .primary-nav{display:flex;align-items:center;gap:4px;min-width:0}
 .nav-section{position:relative}
 .nav-section>summary{padding:9px 10px;color:#c5c9cc;font-size:.78rem;font-weight:700;white-space:nowrap;cursor:pointer;list-style:none}
@@ -8,12 +8,12 @@
 .nav-section>summary::after{content:'+';display:inline-block;margin-left:6px;color:var(--red)}
 .nav-section[open]>summary::after{content:'-'}
 .nav-section>summary.active{color:#fff}
-.nav-section-links{position:absolute;top:100%;left:0;display:grid;min-width:170px;padding:6px;background:#20262b;border:1px solid #394148;box-shadow:0 12px 28px #0005}
+.nav-section-links{position:absolute;top:100%;left:0;display:grid;min-width:170px;padding:6px;background:#050505;border:1px solid var(--line);box-shadow:0 12px 28px #0005}
 .nav-section-links a{padding:9px 10px;color:#c5c9cc;text-decoration:none;font-size:.75rem;font-weight:700}
-.nav-section-links a:hover,.nav-section-links a.active{background:#2b3339;color:#fff}
+.nav-section-links a:hover,.nav-section-links a.active{background:var(--surface-muted);color:#fff}
 .header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
 .global-search{position:relative;display:flex;align-items:center;gap:4px;width:min(250px,28vw)}
-.global-search>input{width:100%;min-width:0;padding:7px 9px;border:1px solid #505960;background:#171c20;color:#fff;font-size:.7rem}
+.global-search>input{width:100%;min-width:0;padding:7px 9px;border:1px solid var(--line);background:#050505;color:#fff;font-size:.7rem}
 .global-search>input::placeholder{color:#a6afb7}
 .global-search>button[type=submit]{padding:7px 9px;border-color:#505960;background:transparent;color:#fff;font-size:.65rem}
 .global-search-results{position:absolute;top:calc(100% + 9px);right:0;z-index:30;width:min(360px,calc(100vw - 32px));max-height:min(70vh,520px);overflow:auto;padding:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 16px 36px #0006;color:var(--text)}
