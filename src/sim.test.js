@@ -363,6 +363,49 @@ test('qualifying run plans respect requested runs and available tyre sets',()=>{
  assert.equal(limited.timeline.filter(event=>event.type==='lapStart').length,2);
 });
 
+test('live qualifying controls add only future attempts and apply pace boosts from the next lap',()=>{
+ const driver=entry(1);
+ const options={session:'Q1',seed:'live-driver-controls',runCounts:{1:1},redFlag:false,weatherChange:false};
+ const initial=simulateQualifyingSession([driver],options);
+ const threeRunSchedule=simulateQualifyingSession([driver],{...options,runCounts:{1:3}});
+ const firstRunStart=threeRunSchedule.timeline.find(event=>event.type==='lapStart'&&event.run===1).t;
+ const secondRunStart=threeRunSchedule.timeline.find(event=>event.type==='lapStart'&&event.run===2).t;
+ const adjusted=simulateQualifyingSession([driver],{
+  ...options,
+  baseRunCountsBySession:{Q1:{1:1}},
+  runCountChangesBySession:{Q1:{1:[{runs:3,selection:3,afterTime:secondRunStart}]}},
+  paceBoostChangesBySession:{Q1:{1:[{boost:10,afterTime:firstRunStart+1}]}}
+ });
+ const adjustedStarts=adjusted.timeline.filter(event=>event.type==='lapStart');
+ assert.deepEqual(adjustedStarts.map(event=>event.run),[1,3]);
+ assert.ok(adjustedStarts[1].t>firstRunStart+1);
+ const initialLap=initial.timeline.find(event=>event.type==='lapComplete'||event.type==='invalidLap');
+ const adjustedFirstLap=adjusted.timeline.find(event=>event.run===1&&(event.type==='lapComplete'||event.type==='invalidLap'));
+ assert.equal(adjustedFirstLap.lapTime,initialLap.lapTime);
+ const unboostedThirdRun=threeRunSchedule.timeline.find(event=>event.run===3&&(event.type==='lapComplete'||event.type==='invalidLap'));
+ const boostedThirdRun=adjusted.timeline.find(event=>event.run===3&&(event.type==='lapComplete'||event.type==='invalidLap'));
+ assert.ok(boostedThirdRun.lapTime<unboostedThirdRun.lapTime);
+});
+
+test('a live go-out request queues the next run after the active lap returns to the garage',()=>{
+ const driver=entry(1);
+ const options={session:'Q1',seed:'live-go-out',runCounts:{1:1},redFlag:false,weatherChange:false};
+ const initial=simulateQualifyingSession([driver],options);
+ const garageReturn=initial.timeline.find(event=>event.type==='pitEntry'&&event.run===1);
+ const invalidLap=initial.timeline.find(event=>event.type==='invalidLap'&&event.run===1);
+ const afterTime=garageReturn?garageReturn.t+1:invalidLap.t+24;
+ const adjusted=simulateQualifyingSession([driver],{
+  ...options,
+  baseRunCountsBySession:{Q1:{1:1}},
+  goOutRequestsBySession:{Q1:{1:[{run:2,afterTime}]}}
+ });
+ const secondRunExit=adjusted.timeline.find(event=>event.type==='pitExit'&&event.run===2);
+ const secondRunStart=adjusted.timeline.find(event=>event.type==='lapStart'&&event.run===2);
+ assert.equal(secondRunExit.t,afterTime);
+ assert.ok(secondRunStart.t>afterTime);
+ assert.equal(adjusted.timeline.filter(event=>event.type==='lapStart').length,2);
+});
+
 test('qualifying ranks invalid laps behind valid laps and retains elimination order',()=>{
  const entries=Array.from({length:100},(_,index)=>entry(index+1));
  const simulation=simulateQualifyingWeekend(entries,{race:circuit,seed:'classification-test',knockout:false});

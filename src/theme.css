@@ -1986,12 +1986,108 @@ th {
 }
 
 .run-plan-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: 16px;
 }
 
-.run-plan-heading > p {
+.run-plan-title {
+  display: grid;
+  gap: 4px;
+}
+
+.run-plan-title .eyebrow {
   margin: 0;
+  color: var(--muted-text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+}
+
+.run-plan-title > p:last-child {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 0.68rem;
+}
+
+.run-plan-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.run-plan-toggle-copy {
+  display: grid;
+  gap: 2px;
   text-align: right;
+}
+
+.run-plan-toggle-copy strong {
+  color: var(--text);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.run-plan-toggle-copy small {
+  color: var(--muted-text);
+  font-size: 0.58rem;
+}
+
+.run-plan-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.run-plan-switch-track {
+  position: relative;
+  display: block;
+  flex: 0 0 50px;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: #45454a;
+  transition: background 180ms ease;
+}
+
+.run-plan-switch-track::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+  content: "";
+  transition: transform 180ms ease;
+}
+
+.run-plan-toggle input:checked + .run-plan-switch-track {
+  background: #30d158;
+}
+
+.run-plan-toggle input:checked + .run-plan-switch-track::after {
+  transform: translateX(20px);
+}
+
+.run-plan-toggle input:focus-visible + .run-plan-switch-track {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.run-plan-auto-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface-muted);
+  color: var(--muted-text);
+  font-size: 0.68rem;
 }
 
 .run-plan-grid {
@@ -2135,6 +2231,15 @@ th {
     align-items: flex-start;
     flex-direction: column;
     gap: 4px;
+  }
+
+  .run-plan-heading {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .run-plan-toggle {
+    gap: 7px;
   }
 
   .run-plan-heading > p {

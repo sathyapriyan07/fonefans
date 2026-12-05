@@ -494,8 +494,11 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
       </div>}
   </>;
 }
-function LiveTimingTower({ rows, remaining, session, raceTiming = false, classification = false, hideHeader = false, lap, totalLaps, onBoost, raceDone = false }) {
+function LiveTimingTower({ rows, remaining, session, raceTiming = false, classification = false, hideHeader = false, lap, totalLaps, onBoost, raceDone = false, knockoutCount = 0, qualifyingControlsEnabled = false, qualifyingRunCounts = {}, qualifyingPaceBoosts = {}, qualifyingGoOutDisabled = {}, onQualifyingControlChange }) {
+  const [expandedControlDriverId, setExpandedControlDriverId] = useState(null);
   const leader = raceTiming ? rows[0] : rows.find(row => Number.isFinite(row.bestLap));
+  const knockoutStart = Math.max(0, rows.length - knockoutCount);
+  const showKnockoutZone = !classification && !raceTiming && knockoutCount > 0 && knockoutStart > 0;
   return <section className="live-timing-tower" aria-label={`${session} ${classification ? 'final classification' : 'live timing tower'}`}>
     {!hideHeader && <header className="live-timing-tower-header">
       <div className="live-timing-tower-heading">
@@ -508,6 +511,7 @@ function LiveTimingTower({ rows, remaining, session, raceTiming = false, classif
       <table className={`live-timing-tower-table${classification ? ' qualifying-classification-table' : ''}`}>
         <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">GAP</th>{!classification && <><th scope="col">{raceTiming ? 'BOOST' : 'STATUS'}</th><th scope="col">TYRE</th></>}</tr></thead>
         <tbody>{rows.map((row, index) => {
+        const inKnockoutZone = showKnockoutZone && index >= knockoutStart;
         const hasBestLap = Number.isFinite(row.bestLap);
         const timeOrGap = raceTiming
           ? index === 0
@@ -523,21 +527,37 @@ function LiveTimingTower({ rows, remaining, session, raceTiming = false, classif
         const driverCode = row.driver?.code?.trim().toUpperCase()
           || row.driver?.name?.trim().split(/\s+/).pop()?.slice(0, 3).toUpperCase()
           || '—';
+        const driverId = String(row.driver?.id);
         const compound = row.tyreCompound || row.tyre?.compound || '';
         const status = row.currentStatus || 'In garage';
         const statusClass = status.toLowerCase().replaceAll(' ', '-');
-        return <tr className="live-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} style={{ '--team-color': row.team?.color || '#d3202f' }}>
+        return <Fragment key={row.driver?.id}>
+          {showKnockoutZone && index === knockoutStart && <tr className="live-timing-knockout-divider"><td colSpan={5}>KNOCKOUT ZONE <span>P{knockoutStart + 1}–P{rows.length}</span></td></tr>}
+          <tr className={`live-timing-tower-row${inKnockoutZone ? ' is-knockout' : ''}`} data-driver-id={row.driver?.id} style={{ '--team-color': row.team?.color || '#d3202f' }}>
           <td><strong className="live-timing-tower-position">{raceTiming && row.retired ? 'RET' : row.position ?? index + 1}</strong></td>
           <td><span className="live-timing-tower-driver">
             <span className="live-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
-            <strong className="live-timing-tower-code">{driverCode}</strong>
+            {qualifyingControlsEnabled
+              ? <button type="button" className="live-timing-driver-expander" aria-label={`${expandedControlDriverId === driverId ? 'Hide' : 'Show'} ${driverCode} qualifying controls`} aria-expanded={expandedControlDriverId === driverId} onClick={() => setExpandedControlDriverId(current => current === driverId ? null : driverId)}><strong className="live-timing-tower-code">{driverCode}</strong></button>
+              : <strong className="live-timing-tower-code">{driverCode}</strong>}
           </span></td>
           <td className="live-timing-tower-time-gap" title={hasBestLap && index > 0 ? `${timeOrGap} to P1` : index === 0 ? 'Leader best lap' : 'No gap available'}>{timeOrGap}</td>
           {!classification && <td>{raceTiming
             ? <button type="button" className={`driver-boost live-timing-tower-boost ${row.boostLap != null ? 'armed' : ''}`} onClick={() => onBoost(row.driver.id)} disabled={raceDone || row.retired || row.completed || row.boostLap != null || row.boostCooldownLaps > 0} title={row.boostLap != null ? `Boost armed for lap ${row.boostLap}` : row.boostCooldownLaps > 0 ? `Available in ${row.boostCooldownLaps} laps` : 'Boost pace for the next lap'}>{row.boostLap != null ? 'ARMED' : row.boostCooldownLaps > 0 ? `${row.boostCooldownLaps}L` : 'BOOST'}</button>
             : <span className={`live-timing-tower-status ${statusClass}`}>{status}</span>}</td>}
           {!classification && <td><strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong></td>}
-        </tr>;
+          </tr>
+          {qualifyingControlsEnabled && expandedControlDriverId === driverId && <tr className="live-timing-driver-controls-row"><td colSpan={5}>
+            <div className="live-timing-driver-controls">
+              <label><span>Flying runs</span><select aria-label={`${driverCode} flying runs`} value={qualifyingRunCounts[driverId] ?? 'auto'} onChange={event => onQualifyingControlChange(driverId, 'runs', event.target.value)}>
+                <option value="auto">Auto</option><option value="1">1 run</option><option value="2">2 runs</option><option value="3">3 runs</option>
+              </select></label>
+              <label><span>Pace boost <strong>+{qualifyingPaceBoosts[driverId] ?? 0}</strong></span><input aria-label={`${driverCode} pace boost`} type="range" min="0" max="20" step="1" value={qualifyingPaceBoosts[driverId] ?? 0} onChange={event => onQualifyingControlChange(driverId, 'boost', Number(event.target.value))} /></label>
+              <button type="button" className="live-timing-go-out" disabled={Boolean(qualifyingGoOutDisabled[driverId])} onClick={() => onQualifyingControlChange(driverId, 'goOut')}>GO OUT</button>
+              <small>Changes apply to future laps; any lap already underway stays unchanged.</small>
+            </div>
+          </td></tr>}
+        </Fragment>;
       })}</tbody></table>
     </div>
   </section>;
@@ -2001,6 +2021,7 @@ export function Simulate() {
   const [raceLeaderToast, setRaceLeaderToast] = useState(null);
   const previousRaceLeaderId = useRef(null);
   const [qualifyingRunPlans,setQualifyingRunPlans]=useState({});
+  const [qualifyingRunPlansEnabled,setQualifyingRunPlansEnabled]=useState(false);
   const [reserveDriversEnabled, setReserveDriversEnabled] = useState(false);
   const [practiceSubstitutions, setPracticeSubstitutions] = useState({});
   const [resultSaveError, setResultSaveError] = useState(''); const [resultSaveFailed, setResultSaveFailed] = useState(false); const [resultSaveSaving, setResultSaveSaving] = useState(false); const [resultSaveNeedsAuth, setResultSaveNeedsAuth] = useState(false); const [resultSaveSuccess, setResultSaveSuccess] = useState('');
@@ -2243,12 +2264,13 @@ export function Simulate() {
           : !Number.isFinite(row.personalBestSectors[index]) || value <= row.personalBestSectors[index] ? 'green' : 'yellow';
       });
     }
-    return [...rows.values()].map(row => ({
-      ...row,
-      currentStatus: row.currentStatus === 'Cooldown' && qualifyingElapsed - row.cooldownStartedAt > 35 ? 'In garage' : row.currentStatus
-    })).sort((a,b) => Number.isFinite(a.bestLap) !== Number.isFinite(b.bestLap)
+    return [...rows.values()].sort((a,b) => Number.isFinite(a.bestLap) !== Number.isFinite(b.bestLap)
       ? (Number.isFinite(a.bestLap) ? -1 : 1)
-      : a.bestLap - b.bestLap || String(a.driver?.id).localeCompare(String(b.driver?.id)));
+      : a.bestLap - b.bestLap || String(a.driver?.id).localeCompare(String(b.driver?.id))).map((row, index) => ({
+      ...row,
+      position: index + 1,
+      currentStatus: row.currentStatus === 'Cooldown' && qualifyingElapsed - row.cooldownStartedAt > 35 ? 'In garage' : row.currentStatus
+    }));
   })() : [];
   useQualifyingRowMotion();
   const fastestSessionLap = phaseResult ? Math.min(...phaseResult.map(entry => entry.bestLap).filter(Number.isFinite)) : Infinity;
@@ -2341,6 +2363,8 @@ export function Simulate() {
     setRaceStartLights(0);
     setIsRunning(false);
     setPhaseIndex(0);
+    setQualifyingRunPlans({});
+    setQualifyingRunPlansEnabled(false);
     setPracticeSubstitutions({});
   };
   useEffect(() => {
@@ -2351,7 +2375,7 @@ export function Simulate() {
   useEffect(() => {
     if (previousGridId.current === gid) return;
     previousGridId.current = gid;
-    setR(''); setWeekendStarted(false); setWeekendComplete(false); setPhaseIndex(0); setResults({}); setQualifyingSimulation(null); setPracticeSimulation(null); setRaceState(null); setRaceStartLights(0); setIsRunning(false); setPracticeSubstitutions({});
+    setR(''); setWeekendStarted(false); setWeekendComplete(false); setPhaseIndex(0); setResults({}); setQualifyingSimulation(null); setPracticeSimulation(null); setRaceState(null); setRaceStartLights(0); setIsRunning(false); setQualifyingRunPlans({}); setQualifyingRunPlansEnabled(false); setPracticeSubstitutions({});
   }, [gid]);
   useEffect(() => {
     if (!isRunning || !raceState || raceState.done) return;
@@ -2446,7 +2470,7 @@ export function Simulate() {
       setResultSaveError('Wait for queued results to save, or retry the pending save, before restarting the weekend.');
       return;
     }
-    setNextRaceNotice(''); setResultSaveError(''); setResultSaveFailed(false); setResultSaveNeedsAuth(false); setResultSaveSuccess(''); setBoostError(''); setWeekendStarted(true); setWeekendComplete(false); setPhaseIndex(0); setResults({}); setQualifyingSimulation(null); setPracticeSimulation(null); setRaceState(null); setRaceStartLights(0)
+    setNextRaceNotice(''); setResultSaveError(''); setResultSaveFailed(false); setResultSaveNeedsAuth(false); setResultSaveSuccess(''); setBoostError(''); setWeekendStarted(true); setWeekendComplete(false); setPhaseIndex(0); setResults({}); setQualifyingSimulation(null); setPracticeSimulation(null); setRaceState(null); setRaceStartLights(0); setQualifyingRunPlans({}); setQualifyingRunPlansEnabled(false)
   };
   const resetSeasonStandings = async () => {
     if (!grid || !window.confirm(`Delete all saved simulated results for ${grid.name} (${grid.year}) from Supabase? This cannot be undone.`)) return;
@@ -2489,12 +2513,14 @@ export function Simulate() {
     }
     if (phase === 'qualifying' || phase === 'sprintQualifying') {
       const seed = newQualifyingSeed();
-      const simulation = simulateQualifyingWeekend(performanceEntries,{
+      const simulationOptions = {
         race:selectedRace,setups:activeSetups,weather:weatherMode,seed,
         sprint:phase==='sprintQualifying',
-        teamStrategies:Object.fromEntries(teams.filter(team=>qualifyingRunPlans[team.id]).map(team=>[team.id,{qualifyingRuns:qualifyingRunPlans[team.id]}]))
-      });
-      setQualifyingSimulation({...simulation,phase,sessionIndex:0,viewIndex:0,elapsed:0,playing:true,speed:qualifyingSpeed});
+        teamStrategies:qualifyingRunPlansEnabled?Object.fromEntries(teams.filter(team=>qualifyingRunPlans[team.id]).map(team=>[team.id,{qualifyingRuns:qualifyingRunPlans[team.id]}])):{}
+      };
+      const simulation = simulateQualifyingWeekend(performanceEntries,simulationOptions);
+      const baseRunCountsBySession = Object.fromEntries(simulation.sessions.map(session=>[session.session,session.runCounts]));
+      setQualifyingSimulation({...simulation,phase,sessionIndex:0,viewIndex:0,elapsed:0,playing:true,speed:qualifyingSpeed,simulationOptions,baseRunCountsBySession,runCountChangesBySession:{},paceBoostChangesBySession:{},goOutRequestsBySession:{}});
       setRaceState(null);setIsRunning(false);setWeekendComplete(false);
       return;
     }
@@ -2529,7 +2555,7 @@ export function Simulate() {
     const simulation=currentQualifying||simulateQualifyingWeekend(performanceEntries,{
       race:selectedRace,setups:activeSetups,weather:weatherMode,seed:newQualifyingSeed(),
       sprint:phase==='sprintQualifying',
-      teamStrategies:Object.fromEntries(teams.filter(team=>qualifyingRunPlans[team.id]).map(team=>[team.id,{qualifyingRuns:qualifyingRunPlans[team.id]}]))
+      teamStrategies:qualifyingRunPlansEnabled?Object.fromEntries(teams.filter(team=>qualifyingRunPlans[team.id]).map(team=>[team.id,{qualifyingRuns:qualifyingRunPlans[team.id]}])):{}
     });
     setQualifyingSimulation(null);
     persistPhaseResults(phase,simulation.results);
@@ -2581,6 +2607,90 @@ export function Simulate() {
   const setStrategy = (id, key, value) => updateTeam(setStrategies, id, key, value);
   const setPerformanceBoost = (id, value) => setPerformanceBoosts(current => ({ ...current, [String(id)]: Math.max(0, Math.min(20, Number(value) || 0)) }));
   const setDriverPerformanceBoost = (id, value) => setDriverPerformanceBoosts(current => ({ ...current, [String(id)]: Math.max(0, Math.min(20, Number(value) || 0)) }));
+  const updateQualifyingDriverControl = (driverId, control, value) => setQualifyingSimulation(current => {
+    if (!current) return current;
+    const activeSession = current.sessions[current.sessionIndex];
+    if (!activeSession || current.elapsed >= activeSession.duration) return current;
+    const sessionName = activeSession.session;
+    const id = String(driverId);
+    let runCountChangesBySession = current.runCountChangesBySession || {};
+    let paceBoostChangesBySession = current.paceBoostChangesBySession || {};
+    if (control === 'runs') {
+      const baselineRuns = current.baseRunCountsBySession?.[sessionName]?.[id] ?? activeSession.runCounts?.[id] ?? 1;
+      const startedRuns = activeSession.timeline
+        .filter(event => ['pitExit', 'lapStart'].includes(event.type) && String(event.driverId) === id && event.t <= current.elapsed)
+        .map(event => Number(event.run) || 0);
+      const minimumRuns = Math.max(0, ...startedRuns);
+      const requestedRuns = value === 'auto' ? null : Math.max(1, Math.min(3, Number(value) || 1));
+      const runs = Math.max(requestedRuns ?? baselineRuns, minimumRuns);
+      const selection = requestedRuns === null ? null : runs;
+      const sessionChanges = { ...(runCountChangesBySession[sessionName] || {}) };
+      sessionChanges[id] = [...(sessionChanges[id] || []), { runs, selection, afterTime: current.elapsed }];
+      runCountChangesBySession = { ...runCountChangesBySession, [sessionName]: sessionChanges };
+    } else {
+      const sessionChanges = { ...(paceBoostChangesBySession[sessionName] || {}) };
+      const boost = Math.max(0, Math.min(20, Number(value) || 0));
+      sessionChanges[id] = [...(sessionChanges[id] || []), { boost, afterTime: current.elapsed }];
+      paceBoostChangesBySession = { ...paceBoostChangesBySession, [sessionName]: sessionChanges };
+    }
+    let goOutRequestsBySession = current.goOutRequestsBySession || {};
+    if (control === 'goOut') {
+      const startedRuns = activeSession.timeline
+        .filter(event => ['pitExit', 'lapStart'].includes(event.type) && String(event.driverId) === id && event.t <= current.elapsed)
+        .map(event => Number(event.run) || 0);
+      const lastStartedRun = Math.max(0, ...startedRuns);
+      const driverRequests = goOutRequestsBySession[sessionName]?.[id] || [];
+      if (driverRequests.some(request => request.run > lastStartedRun)) return current;
+      const lastRequestedRun = Math.max(0, ...driverRequests.map(request => Number(request.run) || 0));
+      const run = Math.max(lastStartedRun, lastRequestedRun) + 1;
+      if (run > 3) return current;
+      let afterTime = current.elapsed + 1;
+      const activePitExit = activeSession.timeline
+        .filter(event => event.type === 'pitExit' && String(event.driverId) === id && event.t <= current.elapsed)
+        .sort((a, b) => b.t - a.t)[0];
+      if (activePitExit) {
+        const returnedToGarage = activeSession.timeline.some(event =>
+          event.type === 'pitEntry' && String(event.driverId) === id
+          && Number(event.run) === Number(activePitExit.run) && event.t <= current.elapsed
+        );
+        if (!returnedToGarage) {
+          const returnEvent = activeSession.timeline.find(event =>
+            event.type === 'pitEntry' && String(event.driverId) === id
+            && Number(event.run) === Number(activePitExit.run) && event.t > current.elapsed
+          );
+          const invalidLap = activeSession.timeline.find(event =>
+            event.type === 'invalidLap' && String(event.driverId) === id
+            && Number(event.run) === Number(activePitExit.run) && event.t > current.elapsed
+          );
+          afterTime = returnEvent ? returnEvent.t + 1 : invalidLap ? invalidLap.t + 24 : afterTime;
+        }
+      }
+      const sessionRequests = { ...(goOutRequestsBySession[sessionName] || {}) };
+      sessionRequests[id] = [...driverRequests, { run, afterTime }];
+      goOutRequestsBySession = { ...goOutRequestsBySession, [sessionName]: sessionRequests };
+    }
+    const revised = simulateQualifyingWeekend(performanceEntries, {
+      ...current.simulationOptions,
+      baseRunCountsBySession: current.baseRunCountsBySession,
+      runCountChangesBySession,
+      paceBoostChangesBySession,
+      goOutRequestsBySession
+    });
+    return {
+      ...revised,
+      phase: current.phase,
+      sessionIndex: current.sessionIndex,
+      viewIndex: current.viewIndex,
+      elapsed: current.elapsed,
+      playing: current.playing,
+      speed: current.speed,
+      simulationOptions: current.simulationOptions,
+      baseRunCountsBySession: current.baseRunCountsBySession,
+      runCountChangesBySession,
+      paceBoostChangesBySession,
+      goOutRequestsBySession
+    };
+  });
   const isQualifying = phase === 'qualifying' || phase === 'sprintQualifying'; const isPractice = phase.startsWith('practice');
   const getPosition = (entry, index) => isPractice ? entry.practicePos : isQualifying ? entry.grid : entry.dnf ? 'DNF' : entry.pos;
   return <section className="weekend">
@@ -2753,8 +2863,11 @@ export function Simulate() {
             {phaseResult && (phase !== 'race' && phase !== 'sprint' || raceState?.done) && <button className="btn" onClick={advance}>{phaseIndex === phases.length - 1 ? 'Finish weekend' : 'Continue to ' + PHASE_LABELS[phases[phaseIndex + 1]]}</button>}
           </div>
           {isQualifying&&!phaseResult&&!currentQualifying&&<>
-            <section className="run-plan-panel"><div className="run-plan-heading"><div><p className="eyebrow">QUALIFYING STRATEGY</p><h4>Team run plans</h4></div><p>Choose how many flying runs each team makes per round.</p></div>
-              <div className="run-plan-grid">{teams.map(team=><article className="run-plan-card" key={team.id} style={{'--team-color':team.color||'#d3202f'}}>
+            <section className="run-plan-panel"><div className="run-plan-heading">
+              <div className="run-plan-title"><p className="eyebrow">QUALIFYING STRATEGY</p><h4>Team run plans</h4><p>Choose how many flying runs each team makes per round.</p></div>
+              <label className="run-plan-toggle"><span className="run-plan-toggle-copy"><strong>Custom plans</strong><small>{qualifyingRunPlansEnabled?'On':'Off'}</small></span><input type="checkbox" role="switch" aria-label="Enable custom qualifying team run plans" checked={qualifyingRunPlansEnabled} onChange={event=>setQualifyingRunPlansEnabled(event.target.checked)} /><span className="run-plan-switch-track" aria-hidden="true" /></label>
+            </div>
+              {qualifyingRunPlansEnabled ? <div className="run-plan-grid">{teams.map(team=><article className="run-plan-card" key={team.id} style={{'--team-color':team.color||'#d3202f'}}>
                 <div className="run-plan-team">{team.logo_normal&&<img src={team.logo_normal} alt="" />}<strong>{team.name}</strong></div>
                 <div className="run-plan-drivers">{performanceEntries.filter(entry=>String(entry.team.id)===String(team.id)).map(entry=><span key={entry.driver.id}>{entry.driver.code||entry.driver.name}</span>)}</div>
                 <div className="run-plan-options" role="group" aria-label={`${team.name} qualifying run plan`}>
@@ -2764,14 +2877,14 @@ export function Simulate() {
                   <span className="tyre-set-icon"><i/><i/></span><span className="tyre-set-icon"><i/><i/></span><span className="tyre-set-icon"><i/><i/></span>
                   <small>{qualifyingRunPlans[team.id]||'Auto'} tyre sets</small>
                 </div>
-              </article>)}</div>
+              </article>)}</div> : <p className="run-plan-auto-note">Automatic run planning is on. Custom team plans are off.</p>}
             </section>
             <div className="qualifying-start-actions">
               <button type="button" className="btn run-session" onClick={runPhase}>Start {PHASE_LABELS[phase]}</button>
               <button type="button" className="qualifying-skip" onClick={skipQualifying}>Skip simulation</button>
             </div>
           </>}
-          {currentQualifying&&qualifyingSession&&<section className="qualifying-live" aria-label={`${qualifyingSession.session} live timing`}>
+          {currentQualifying&&qualifyingSession&&<section className="qualifying-live qualifying-live-unframed" aria-label={`${qualifyingSession.session} live timing`}>
             <div className="qualifying-session-tabs" role="tablist" aria-label="Qualifying sessions">
              {currentQualifying.sessions.map((session,index)=>{
                const sessionComplete = index < currentQualifying.sessionIndex || index === currentQualifying.sessionIndex && qualifyingSessionIsCurrent && qualifyingElapsed >= qualifyingPresentationDuration(session);
@@ -2803,8 +2916,22 @@ export function Simulate() {
               const redActive=Boolean(red&&qualifyingElapsed>=red.t&&qualifyingElapsed<red.t+red.addedSeconds);
               const flagShown=qualifyingElapsed>=qualifyingSession.duration;
               const completed=qualifyingElapsed>=qualifyingPresentationEnd;
-              const dropStart=Math.max(0,qualifyingLiveRows.length-qualifyingSession.eliminated.length);
-              const eliminatedIds=new Set(qualifyingSession.eliminated.map(row=>String(row.driver?.id)));
+              const sessionRunChanges=currentQualifying.runCountChangesBySession?.[qualifyingSession.session]||{};
+              const sessionBoostChanges=currentQualifying.paceBoostChangesBySession?.[qualifyingSession.session]||{};
+              const sessionGoOutRequests=currentQualifying.goOutRequestsBySession?.[qualifyingSession.session]||{};
+              const qualifyingRunCounts=Object.fromEntries(Object.entries(sessionRunChanges).map(([id,changes])=>[id,changes[changes.length-1]?.selection??'auto']));
+              const qualifyingPaceBoosts=Object.fromEntries(Object.entries(sessionBoostChanges).map(([id,changes])=>[id,changes[changes.length-1]?.boost??0]));
+              const qualifyingGoOutDisabled=Object.fromEntries(qualifyingLiveRows.map(row=>{
+                const id=String(row.driver?.id);
+                const startedRuns=qualifyingSession.timeline
+                  .filter(event=>['pitExit','lapStart'].includes(event.type)&&String(event.driverId)===id&&event.t<=qualifyingElapsed)
+                  .map(event=>Number(event.run)||0);
+                const lastStartedRun=Math.max(0,...startedRuns);
+                const requests=sessionGoOutRequests[id]||[];
+                const pending=requests.some(request=>request.run>lastStartedRun);
+                const lastRequestedRun=Math.max(0,...requests.map(request=>Number(request.run)||0));
+                return [id,pending||Math.max(lastStartedRun,lastRequestedRun)+1>3];
+              }));
               return <>
                 <div className="session-control-card">
                   <div className="qualifying-status">
@@ -2825,16 +2952,16 @@ export function Simulate() {
                   </div>
                 </div>
                 <div className="qualifying-live-timing-layout">
-                  <LiveTimingTower rows={qualifyingLiveRows} remaining={clockRemaining} session={qualifyingSession.session} />
-                  <LiveTimingCards
+                  <LiveTimingTower
                     rows={qualifyingLiveRows}
-                    fastestSectors={qualifyingFastestSectors}
-                    elapsed={qualifyingElapsed}
-                    qualifying
-                    qualifyingSegment={qualifyingSession.session}
-                    dropStart={dropStart}
-                    eliminatedIds={eliminatedIds}
-                    completed={completed}
+                    remaining={clockRemaining}
+                    session={qualifyingSession.session}
+                    knockoutCount={qualifyingSession.eliminated.length}
+                    qualifyingControlsEnabled={qualifyingSessionIsCurrent&&qualifyingElapsed<qualifyingSession.duration}
+                    qualifyingRunCounts={qualifyingRunCounts}
+                    qualifyingPaceBoosts={qualifyingPaceBoosts}
+                    qualifyingGoOutDisabled={qualifyingGoOutDisabled}
+                    onQualifyingControlChange={updateQualifyingDriverControl}
                   />
                 </div>
                 {completed&&<div className="qualifying-eliminations"><strong>{qualifyingSession.eliminated.length?`${qualifyingSession.eliminated.length} eliminated`:qualifyingSession.session.endsWith('3')?'Final session complete':'No eliminations'}</strong>

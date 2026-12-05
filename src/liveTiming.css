@@ -277,6 +277,101 @@
   height: 44px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--team-color) 20%, transparent), transparent 80%);
 }
+.live-timing-knockout-divider td {
+  padding: 6px 10px;
+  border-top: 2px solid #ef4444;
+  border-bottom: 1px solid rgb(239 68 68 / 35%);
+  background: #210909;
+  color: #ff7777;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.live-timing-knockout-divider span {
+  float: right;
+  color: rgb(255 255 255 / 70%);
+  font-size: 0.52rem;
+  letter-spacing: 0.04em;
+}
+.live-timing-tower-row.is-knockout {
+  background: linear-gradient(90deg, rgb(220 38 38 / 19%), transparent 82%), linear-gradient(90deg, color-mix(in srgb, var(--team-color) 14%, transparent), transparent 80%);
+}
+.live-timing-tower-row.is-knockout td:first-child {
+  border-left: 3px solid #ef4444;
+}
+.live-timing-driver-expander {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: none;
+}
+.live-timing-driver-expander:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.live-timing-driver-controls-row td {
+  padding: 9px 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 14%);
+  background: #101010;
+  white-space: normal;
+}
+.live-timing-driver-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 18px;
+}
+.live-timing-driver-controls label {
+  display: grid;
+  grid-template-columns: auto minmax(100px, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: rgb(255 255 255 / 72%);
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+.live-timing-driver-controls label span strong { color: #fff; }
+.live-timing-driver-controls select {
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 3px;
+  background: #050505;
+  color: #fff;
+  font: 0.58rem Formula1Bold, sans-serif;
+}
+.live-timing-driver-controls input[type="range"] {
+  width: 100%;
+  min-width: 90px;
+  accent-color: #ef4444;
+}
+.live-timing-go-out {
+  justify-self: start;
+  min-height: 28px;
+  padding: 5px 9px;
+  border: 1px solid #ef4444;
+  border-radius: 3px;
+  background: #210909;
+  color: #ff7777;
+  font: 0.56rem Formula1Bold, sans-serif;
+}
+.live-timing-go-out:disabled { opacity: 0.42; }
+.live-timing-driver-controls small {
+  grid-column: 1 / -1;
+  color: rgb(255 255 255 / 50%);
+  font-size: 0.52rem;
+}
 .live-timing-tower-row td {
   padding: 5px 10px;
   border-bottom: 1px solid rgb(255 255 255 / 7%);
@@ -475,6 +570,12 @@
   .live-timing-tower-team { flex-basis: 18px; width: 18px; height: 18px; }
   .live-timing-tower-team img { width: 16px; height: 16px; }
   .live-timing-tower-code { font-size: 0.56rem; }
+  .live-timing-driver-controls-row td { padding: 7px 5px; }
+  .live-timing-driver-controls { gap: 7px; }
+  .live-timing-driver-controls label { grid-template-columns: 1fr; gap: 4px; font-size: 0.5rem; }
+  .live-timing-driver-controls select { font-size: 0.5rem; }
+  .live-timing-driver-controls input[type="range"] { min-width: 60px; }
+  .live-timing-driver-controls small { font-size: 0.46rem; }
   .live-timing-tower-status { font-size: 0.48rem; }
   .live-timing-tower-boost { padding: 3px 1px; font-size: 0.42rem; letter-spacing: 0; }
   .live-timing-tower-tyre { min-width: 20px; min-height: 20px; font-size: 0.5rem; }

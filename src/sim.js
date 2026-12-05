@@ -1132,7 +1132,10 @@ const compareQualifying=(a,b)=>Number.isFinite(a.bestLap)!==Number.isFinite(b.be
 
 function qualifyingRunCount(entry,session,options){
  const strategy=options.teamStrategies?.[entry.team?.id]||options.strategies?.[entry.team?.id]||{};
- const requested=options.runCounts?.[entry.driver?.id]??strategy.qualifyingRuns??strategy.qualifying_runs;
+ const driverId=String(entry.driver?.id);
+ const requested=options.baseRunCountsBySession?.[session]?.[driverId]
+  ??options.runCountsBySession?.[session]?.[driverId]
+  ??options.runCounts?.[entry.driver?.id]??strategy.qualifyingRuns??strategy.qualifying_runs;
  if(requested!==undefined)return Math.min(clampRuns(requested),Math.max(1,Number(options.tyreSetsAvailable?.[entry.driver?.id]??3)));
  const rng=makeRandom(`${options.seed??'qualifying'}:${session}:${stableId(entry)}:strategy`);
  const maximum=session.endsWith('3')?2:3;
@@ -1156,19 +1159,32 @@ export function simulateQualifyingSession(entries,options={}){
  const addedSeconds=options.redFlag===false?0:options.redFlag===true?60:(makeRandom(`${sessionSeed}:red`).next()<0.025?60:0);
  const redClockTime=addedSeconds?Math.floor(clockDuration*0.48):Infinity;
  const wallTime=clock=>clock+(addedSeconds&&clock>=redClockTime?addedSeconds:0);
+ const clockTimeForWallTime=time=>addedSeconds&&time>=redClockTime+addedSeconds
+  ?time-addedSeconds
+  :addedSeconds&&time>redClockTime?redClockTime:time;
  const field=[...entries].sort((a,b)=>stableId(a).localeCompare(stableId(b)));
  const plan=[];
+ const plannedRuns={};
  for(const [index,entry] of field.entries()){
+  const driverId=String(entry.driver?.id);
   const runs=qualifyingRunCount(entry,session,options);
-  for(let run=0;run<runs;run++){
+  plannedRuns[driverId]=runs;
+  const runChanges=options.runCountChangesBySession?.[session]?.[driverId]||[];
+  const goOutRequests=options.goOutRequestsBySession?.[session]?.[driverId]||[];
+  const maximumAvailableRuns=Math.max(1,Number(options.tyreSetsAvailable?.[entry.driver?.id]??3));
+  const requestedGoOutRun=Math.max(0,...goOutRequests.map(request=>Number(request.run)||0));
+  const maximumRuns=Math.min(maximumAvailableRuns,Math.max(runs,requestedGoOutRun,...runChanges.map(change=>change.runs??runs)));
+  for(let run=0;run<maximumRuns;run++){
    const fieldProgress=index/Math.max(1,field.length-1);
    const lateRunWindow=Math.min(300,clockDuration*0.25);
-   const clock=run===0
+   const scheduledClock=run===0
     ?Math.min(clockDuration-180,index*3)
     :run===1
      ?Math.max(100,clockDuration*0.35+index*2)
      :clockDuration-lateRunWindow+fieldProgress*Math.max(0,lateRunWindow-60);
-   plan.push({entry,run,clock});
+   const goOutRequest=goOutRequests.find(request=>Number(request.run)===run+1);
+   const clock=goOutRequest?clockTimeForWallTime(goOutRequest.afterTime):scheduledClock;
+   plan.push({entry,run,clock,goOutRequest});
   }
  }
  plan.sort((a,b)=>a.clock-b.clock||stableId(a.entry).localeCompare(stableId(b.entry))||a.run-b.run);
@@ -1194,25 +1210,41 @@ export function simulateQualifyingSession(entries,options={}){
  if(weatherChanges)timeline.push({t:wallTime(weatherChangeAt),clock:weatherChangeAt,type:'weatherChange',weather:{...effectiveWeather}});
  for(const item of plan){
   if(item.clock>=clockDuration)continue;
-  if(item.run>0&&session.endsWith('2')){
+  const clock=item.clock;
+  const lapStartClock=clock+22+(makeRandom(`${sessionSeed}:${stableId(item.entry)}:${item.run}:outlap`).next()*8);
+  const lapStart=wallTime(lapStartClock);
+  const driverId=String(item.entry.driver?.id);
+  const runChanges=options.runCountChangesBySession?.[session]?.[driverId]||[];
+  const maximumAvailableRuns=Math.max(1,Number(options.tyreSetsAvailable?.[item.entry.driver?.id]??3));
+  let effectiveRuns=runChanges.reduce((count,change) =>
+   lapStart>change.afterTime ? Math.min(maximumAvailableRuns,change.runs??plannedRuns[driverId]) : count,plannedRuns[driverId]);
+  if(item.goOutRequest)effectiveRuns=Math.max(effectiveRuns,item.goOutRequest.run);
+  if(item.run+1>effectiveRuns)continue;
+  const manualRunPreference=runChanges.reduce((manual,change) =>
+   lapStart>change.afterTime ? change.selection!==null : manual,false);
+  if(item.run>0&&session.endsWith('2')&&!manualRunPreference&&!item.goOutRequest){
    const current=[...bestByDriver.values()].filter(row=>Number.isFinite(row.bestLap)).sort(compareQualifying);
    const own=current.findIndex(row=>String(row.driver?.id)===String(item.entry.driver?.id));
    if(own>=0&&own<10&&current[10]&&current[10].bestLap-current[own].bestLap>=0.3)continue;
   }
-  const clock=item.clock;
-  const lapStartClock=clock+22+(makeRandom(`${sessionSeed}:${stableId(item.entry)}:${item.run}:outlap`).next()*8);
   const lapWeather=lapStartClock>=weatherChangeAt?effectiveWeather:weather;
   const compound=tyreForWeather(lapWeather,'soft');
   const t=wallTime(clock);
   timeline.push({t,clock,type:'pitExit',driverId:item.entry.driver?.id,run:item.run+1,tyreCompound:compound});
   if(lapStartClock>=clockDuration)continue;
-  const lapStart=wallTime(lapStartClock);
   const lapLength=circuit.baselineLap+Math.max(0,options.lapDurationOffset||0);
   const lapEndClock=lapStartClock+lapLength;
   const rng=makeRandom(`${sessionSeed}:${stableId(item.entry)}:${item.run}`);
   const tyre=TYRES[compound];
-  const car=setupAdjustedCar(item.entry.c||{},options.setups?.[item.entry.team?.id],circuit);
-  const rating=ratings({...item.entry,c:car},circuit);
+  const paceBoostChanges=options.paceBoostChangesBySession?.[session]?.[driverId]||[];
+  const paceBoost=paceBoostChanges.reduce((boost,change)=>lapStart>change.afterTime?change.boost:boost,0);
+  let paceEntry=item.entry;
+  if(paceBoost>0){
+   const baseBoost=Number((item.entry.c||item.entry.car)?.driverPerformanceBoost)||0;
+   paceEntry=applyDriverPerformanceBoosts([item.entry],{[driverId]:Math.min(20,baseBoost+paceBoost)})[0];
+  }
+  const car=setupAdjustedCar(paceEntry.c||paceEntry.car||{},options.setups?.[item.entry.team?.id],circuit);
+  const rating=ratings({...paceEntry,c:car},circuit);
   const nearby=lapsInProgress.filter(lap=>Math.abs(lap.start-lapStartClock)<30&&lap.driverId!==item.entry.driver?.id).length;
   const traffic=nearby?nearby*(0.14+rng.next()*0.12):(rng.next()<0.07?0.2+rng.next()*0.9:0);
   const tow=rng.next()<0.18?0.04+rng.next()*0.12:0;
@@ -1272,7 +1304,7 @@ export function simulateQualifyingSession(entries,options={}){
  const eliminateCount=Math.max(0,Number(options.eliminateCount)||0);
  const eliminated=standings.slice(Math.max(0,standings.length-eliminateCount)).map(row=>({...row,eliminated:true}));
  const qualified=standings.slice(0,Math.max(0,standings.length-eliminateCount)).map(row=>({...row,eliminated:false}));
- return {session,duration:effectiveDuration,completionDuration,clockDuration,addedSeconds,standings,qualified,eliminated,timeline,snapshots,weather:{...weather},fieldSize:field.length};
+ return {session,duration:effectiveDuration,completionDuration,clockDuration,addedSeconds,standings,qualified,eliminated,timeline,snapshots,weather:{...weather},fieldSize:field.length,runCounts:plannedRuns};
 }
 
 export function simulateQualifyingWeekend(entries,options={}){
