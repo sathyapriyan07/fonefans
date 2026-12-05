@@ -685,6 +685,130 @@ th {
   background: var(--team-color, var(--surface-muted));
 }
 
+.practice-podium-grid {
+  align-items: end;
+  gap: 8px;
+}
+
+.practice-podium-card {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  background: var(--team-color);
+}
+
+.practice-podium-portrait {
+  position: relative;
+  height: clamp(360px, 68vh, 560px);
+  aspect-ratio: auto;
+  background-color: var(--team-color);
+  background-image: repeating-linear-gradient(135deg, transparent 0 26px, rgb(0 0 0 / 14%) 27px 43px);
+}
+
+.practice-podium-portrait::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: repeating-linear-gradient(45deg, transparent 0 26px, rgb(0 0 0 / 12%) 27px 43px);
+  content: "";
+  pointer-events: none;
+}
+
+.practice-podium-portrait img {
+  position: relative;
+  z-index: 1;
+  object-position: center top;
+}
+
+.practice-podium-portrait > span {
+  position: relative;
+  z-index: 1;
+}
+
+.practice-podium-position {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+  left: auto;
+  z-index: 2;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  font-family: Formula1Black, Formula1Bold, sans-serif;
+  font-size: clamp(1.2rem, 3.2vw, 2rem);
+  line-height: 1;
+  text-shadow: 0 1px 5px rgb(0 0 0 / 45%);
+}
+
+.practice-podium-1 .practice-podium-position {
+  right: 8px;
+  left: auto;
+  transform: none;
+}
+
+.practice-podium-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 8px;
+  background: var(--team-color);
+  color: var(--standing-text-color, #fff);
+}
+
+.practice-podium-footer img {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.practice-podium-driver {
+  overflow: hidden;
+  font-family: Formula1Black, Formula1Bold, sans-serif;
+  font-size: clamp(0.65rem, 1.8vw, 1rem);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .practice-podium-grid {
+    gap: 5px;
+  }
+
+  .practice-podium-portrait {
+    height: clamp(220px, 70vh, 440px);
+  }
+
+  .practice-podium-position {
+    top: 5px;
+    right: 4px;
+    font-size: clamp(0.68rem, 4vw, 1.2rem);
+  }
+
+  .practice-podium-1 .practice-podium-position {
+    right: 4px;
+  }
+
+  .practice-podium-footer {
+    gap: 4px;
+    min-height: 36px;
+    padding: 4px 2px;
+  }
+
+  .practice-podium-footer img {
+    flex-basis: 17px;
+    width: 17px;
+    height: 17px;
+  }
+
+  .practice-podium-driver {
+    font-size: clamp(0.46rem, 2.4vw, 0.72rem);
+  }
+}
+
 @media (max-width: 700px) {
   .weekend-heading {
     align-items: flex-start;

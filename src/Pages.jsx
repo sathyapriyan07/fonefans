@@ -248,28 +248,21 @@ function BroadcastPortrait({ src, name, className = '' }) {
     {failed ? <svg viewBox="0 0 64 80" aria-hidden="true"><circle cx="32" cy="23" r="15" /><path d="M5 80c1-21 11-33 27-33s26 12 27 33z" /></svg> : <img src={src} alt={`${name} portrait`} onError={() => setFailed(true)} />}
   </span>;
 }
-function SessionPodium({ entries, race, phaseLabel, fastestLap = Infinity, raceResult = false }) {
+function SessionPodium({ entries, race, phaseLabel, raceResult = false }) {
   const podium = raceResult ? entries.filter(entry => !entry.retired).slice(0, 3) : entries.slice(0, 3);
-  const leader = entries.find(entry => Number(entry.position ?? entry.pos) === 1) || podium[0];
-  const awards = raceResult ? getRaceAwards(entries) : null;
   if (!podium.length) return null;
   return <section className="practice-podium" aria-label={`${phaseLabel} top three`}>
     <div className="practice-podium-heading"><h4>{race?.name || 'Race'} · {phaseLabel} top three</h4></div>
     <div className="practice-podium-grid">{podium.map((entry, index) => {
       const reportedPosition = Number(entry.position ?? entry.practicePos ?? entry.grid ?? entry.pos);
       const position = Number.isInteger(reportedPosition) && reportedPosition > 0 ? reportedPosition : index + 1;
-      let gap;
-      if (raceResult) gap = position === 1 ? 'WINNER' : entry.lapsCompleted < leader.lapsCompleted ? `+${leader.lapsCompleted - entry.lapsCompleted} LAP` : `+${(entry.totalTime - leader.totalTime).toFixed(3)}`;
-      else gap = Number.isFinite(entry.bestLap) && Number.isFinite(fastestLap) ? `+${(entry.bestLap - fastestLap).toFixed(3)}` : '—';
       const portrait = driverSeasonImage(entry.driver, race?.year);
-      return <article className={`practice-podium-card practice-podium-${index + 1}`} key={entry.driver.id} style={{ '--team-color': entry.team.color || '#d3202f' }}>
-        <div className="practice-podium-portrait">{portrait ? <img src={portrait} alt={`${entry.driver.name} portrait`} /> : <span className={entry.driver.code ? 'driver-code' : undefined}>{entry.driver.code || entry.driver.name.trim().split(/\s+/).pop()?.slice(0, 1)}</span>}<strong className="practice-podium-position">P{position}</strong></div>
-        <div className="practice-podium-details"><span className="practice-podium-team">{entry.team.logo_normal && <img src={entry.team.logo_normal} alt="" />}{entry.team.name}</span><strong className="practice-podium-driver">{entry.driver.name.toUpperCase()}</strong><span className="practice-podium-gap">{gap}</span>
-          {awards && <div className="race-award-badges">
-            {String(entry.driver.id) === String(awards.fastestLapDriverId) && <span className="race-award-badge fastest-lap">Fastest lap</span>}
-            {String(entry.driver.id) === String(awards.driverOfTheDayId) && <span className="race-award-badge driver-of-the-day">Driver of the day</span>}
-          </div>}
-        </div>
+      const positionLabel = position === 1 ? '1ST' : position === 2 ? '2ND' : position === 3 ? '3RD' : `${position}TH`;
+      const surname = entry.driver.name.trim().split(/\s+/).pop()?.toUpperCase() || entry.driver.code?.toUpperCase() || 'DRIVER';
+      const teamStyle = broadcastTeamStyle(entry.team);
+      return <article className={`practice-podium-card practice-podium-${index + 1}`} key={entry.driver.id} style={{ ...teamStyle, '--team-color': teamStyle['--standing-team-color'] }}>
+        <div className="practice-podium-portrait">{portrait ? <img src={portrait} alt={`${entry.driver.name} portrait`} /> : <span className={entry.driver.code ? 'driver-code' : undefined}>{entry.driver.code || surname.slice(0, 1)}</span>}<strong className="practice-podium-position">{positionLabel}</strong></div>
+        <div className="practice-podium-footer">{entry.team.logo_normal && <img src={entry.team.logo_normal} alt="" />}<strong className="practice-podium-driver">{surname}</strong></div>
       </article>;
     })}</div>
   </section>;
@@ -315,7 +308,7 @@ function SessionTransition({ entries, race, phaseLabel, fastestLap = Infinity, r
       {awards.fastestLapDriverId != null && <span><i className="race-award-badge fastest-lap">Fastest lap</i><strong>{entries.find(entry => String(entry.driver.id) === String(awards.fastestLapDriverId))?.driver?.name || '—'}</strong></span>}
       {awards.driverOfTheDay && <span><i className="race-award-badge driver-of-the-day">Driver of the day</i><strong>{awards.driverOfTheDay.driver?.name || '—'} · +{awards.driverOfTheDay.placesGained} places</strong></span>}
     </div>}
-    <SessionPodium entries={entries} race={race} phaseLabel={phaseLabel} fastestLap={fastestLap} raceResult={raceResult} />
+    <SessionPodium entries={entries} race={race} phaseLabel={phaseLabel} raceResult={raceResult} />
   </section>;
 }
 function SessionResultBars({ entries, race, phaseLabel, fastestLap, getPosition }) {
@@ -2034,7 +2027,7 @@ export function Simulate() {
   const [reserveDriversEnabled, setReserveDriversEnabled] = useState(false);
   const [practiceSubstitutions, setPracticeSubstitutions] = useState({});
   const [resultSaveError, setResultSaveError] = useState(''); const [resultSaveFailed, setResultSaveFailed] = useState(false); const [resultSaveSaving, setResultSaveSaving] = useState(false); const [resultSaveNeedsAuth, setResultSaveNeedsAuth] = useState(false); const [resultSaveSuccess, setResultSaveSuccess] = useState('');
-  const [raceState, setRaceState] = useState(null); const [isRunning, setIsRunning] = useState(false); const [raceViewTab, setRaceViewTab] = useState('timing'); const [raceTeamAdjustments, setRaceTeamAdjustments] = useState({}); const [raceDriverAdjustments, setRaceDriverAdjustments] = useState({}); const [expandedTimingDrivers, setExpandedTimingDrivers] = useState(() => new Set()); const [simulationSpeed, setSimulationSpeed] = useState(1); const [weatherMode, setWeatherMode] = useState('dry'); const [selectedDriverId, setSelectedDriverId] = useState(null); const [pitCompound, setPitCompound] = useState('medium'); const [pitLap, setPitLap] = useState(1); const [pitFeedback, setPitFeedback] = useState(''); const [boostFeedback, setBoostFeedback] = useState(''); const [raceStartLights, setRaceStartLights] = useState(0);
+  const [raceState, setRaceState] = useState(null); const [isRunning, setIsRunning] = useState(false); const [raceViewTab, setRaceViewTab] = useState('timing'); const [raceTeamAdjustments, setRaceTeamAdjustments] = useState({}); const [raceDriverAdjustments, setRaceDriverAdjustments] = useState({}); const [expandedTimingDrivers, setExpandedTimingDrivers] = useState(() => new Set()); const [simulationSpeed, setSimulationSpeed] = useState(1); const [weatherMode, setWeatherMode] = useState('dry'); const [selectedDriverId, setSelectedDriverId] = useState(null); const [pitCompound, setPitCompound] = useState('medium'); const [pitLap, setPitLap] = useState(1); const [pitFeedback, setPitFeedback] = useState(''); const [boostError, setBoostError] = useState(''); const [raceStartLights, setRaceStartLights] = useState(0);
   const [nextRaceNotice, setNextRaceNotice] = useState('');
   const completedRaceRef = useRef(null);
   const completedPracticeRef = useRef(null);
@@ -2476,7 +2469,7 @@ export function Simulate() {
       setResultSaveError('Wait for queued results to save, or retry the pending save, before restarting the weekend.');
       return;
     }
-    setNextRaceNotice(''); setResultSaveError(''); setResultSaveFailed(false); setResultSaveNeedsAuth(false); setResultSaveSuccess(''); setBoostFeedback(''); setWeekendStarted(true); setWeekendComplete(false); setPhaseIndex(0); setResults({}); setQualifyingSimulation(null); setPracticeSimulation(null); setRaceState(null); setRaceStartLights(0)
+    setNextRaceNotice(''); setResultSaveError(''); setResultSaveFailed(false); setResultSaveNeedsAuth(false); setResultSaveSuccess(''); setBoostError(''); setWeekendStarted(true); setWeekendComplete(false); setPhaseIndex(0); setResults({}); setQualifyingSimulation(null); setPracticeSimulation(null); setRaceState(null); setRaceStartLights(0)
   };
   const resetSeasonStandings = async () => {
     if (!grid || !window.confirm(`Delete all saved simulated results for ${grid.name} (${grid.year}) from Supabase? This cannot be undone.`)) return;
@@ -2506,7 +2499,7 @@ export function Simulate() {
       entries: applyDriverPerformanceBoosts(applyTeamPerformanceBoosts(startRows, performanceBoosts), driverPerformanceBoosts), race: selectedRace, format: isSprint ? 'sprint' : 'race',
       strategies: strategyEnabled ? strategies : {}, setups: activeSetups, weather: weatherMode, laps: isSprint ? Math.max(1, Math.round(raceLaps * 0.32)) : raceLaps
     });
-    setRaceState(state); setRaceViewTab('timing'); setRaceTeamAdjustments({}); setRaceDriverAdjustments({}); setExpandedTimingDrivers(new Set()); setBoostFeedback(''); setIsRunning(true); setWeekendComplete(false);
+    setRaceState(state); setRaceViewTab('timing'); setRaceTeamAdjustments({}); setRaceDriverAdjustments({}); setExpandedTimingDrivers(new Set()); setBoostError(''); setIsRunning(true); setWeekendComplete(false);
   };
   const runPhase = () => {
     if (entries.length < 2) return alert('Add at least 2 complete driver and car entries to this grid.');
@@ -2586,9 +2579,8 @@ export function Simulate() {
     try {
       const next = activateDriverBoost(raceState, driverId);
       setRaceState(next);
-      const driver = next.cars.find(car => String(car.driverId) === String(driverId))?.entry.driver.name || 'Driver';
-      setBoostFeedback(`${driver} boost armed for lap ${next.lap + 1}. Stronger pace for one lap; one-lap cooldown afterward.`);
-    } catch (error) { setBoostFeedback(error instanceof Error ? error.message : String(error)) }
+      setBoostError('');
+    } catch (error) { setBoostError(error instanceof Error ? error.message : String(error)) }
   };
   const adjustLiveTeam = (teamId, key, rawValue) => {
     const adjustments = { ...raceTeamAdjustments[String(teamId)], [key]: Number(rawValue) };
@@ -3006,7 +2998,7 @@ export function Simulate() {
               {raceState.done && <SessionTransition entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} raceResult fastestLap={fastestSessionLap} />}
               <QueryStatus query={tyreImagesQuery} />
               <div className="results-panel"><div className="section-title"><h3>{raceState.done ? 'Final classification' : 'Live timing'}</h3><p>{raceState.done ? 'Chequered flag' : 'Simulation in progress'}</p></div>
-                {boostFeedback && <p className="boost-feedback" role="status">{boostFeedback}</p>}
+                {boostError && <p className="boost-feedback query-error" role="alert">{boostError}</p>}
                 <LiveTimingTower rows={raceTimingRows} session={phase === 'sprint' ? 'SPRINT' : 'GRAND PRIX'} raceTiming lap={raceState.lap} totalLaps={raceState.totalLaps} onBoost={issueDriverBoost} raceDone={raceState.done} />
                 <div className="live-timing-layout">
                   <div className="timing-stage-column">
