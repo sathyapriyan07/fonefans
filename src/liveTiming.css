@@ -331,6 +331,44 @@
 .live-timing-tower-status.flying-lap { color: #43a77b; }
 .live-timing-tower-status.out-lap { color: #e7ae2a; }
 .live-timing-tower-status.in-lap { color: #a9c5e8; }
+.live-timing-tower-boost { min-width: 0; width: 100%; padding: 4px 3px; font-size: 0.52rem; }
+
+.race-leader-banner {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 20px);
+  min-height: 88px;
+  margin-bottom: 12px;
+  padding: 8px 0 8px 18px;
+  overflow: hidden;
+  background: linear-gradient(100deg, #292a32, #17181d);
+  color: #fff;
+  animation: race-leader-banner-in 240ms ease-out both;
+}
+
+.race-leader-banner-surname,
+.race-leader-banner > strong {
+  font-family: Formula1Black, Formula1Bold, sans-serif;
+  font-size: clamp(0.9rem, 3.8vw, 2.4rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.race-leader-banner-surname { color: var(--team-color); }
+.race-leader-banner > strong { flex: 0 1 auto; }
+.race-leader-banner img {
+  align-self: stretch;
+  flex: 0 0 92px;
+  width: 92px;
+  margin-left: auto;
+  object-fit: cover;
+  object-position: center 12%;
+}
+
+@keyframes race-leader-banner-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 .live-timing-tower-tyre {
   display: inline-grid;
@@ -429,7 +467,16 @@
   .live-timing-tower-team img { width: 16px; height: 16px; }
   .live-timing-tower-code { font-size: 0.56rem; }
   .live-timing-tower-status { font-size: 0.48rem; }
+  .live-timing-tower-boost { padding: 3px 1px; font-size: 0.42rem; letter-spacing: 0; }
   .live-timing-tower-tyre { min-width: 20px; min-height: 20px; font-size: 0.5rem; }
+  .race-leader-banner { gap: 7px; min-height: 66px; padding-left: 9px; }
+  .race-leader-banner-surname,
+  .race-leader-banner > strong { font-size: clamp(0.68rem, 3.7vw, 1.35rem); }
+  .race-leader-banner img { flex-basis: 58px; width: 58px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .race-leader-banner { animation: none; }
 }
 
 .timing-battle {

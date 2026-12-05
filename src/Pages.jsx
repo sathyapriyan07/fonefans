@@ -524,38 +524,48 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
       </div>}
   </>;
 }
-function LiveTimingTower({ rows, remaining, session }) {
-  const leader = rows.find(row => Number.isFinite(row.bestLap));
+function LiveTimingTower({ rows, remaining, session, raceTiming = false, lap, totalLaps, onBoost, raceDone = false }) {
+  const leader = raceTiming ? rows[0] : rows.find(row => Number.isFinite(row.bestLap));
   return <section className="live-timing-tower" aria-label={`${session} live timing tower`}>
     <header className="live-timing-tower-header">
       <div className="live-timing-tower-heading">
         <strong className="live-timing-tower-session">{session} · LIVE TIMING</strong>
         <span>{rows.length} CARS</span>
       </div>
-      <div className="live-timing-tower-clock"><span>SESSION TIME</span><strong>{qualifyingClock(remaining)}</strong></div>
+      <div className="live-timing-tower-clock"><span>{raceTiming ? 'RACE LAP' : 'SESSION TIME'}</span><strong>{raceTiming ? `${lap} / ${totalLaps}` : qualifyingClock(remaining)}</strong></div>
     </header>
     <div className="live-timing-tower-scroll">
       <table className="live-timing-tower-table">
-        <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">GAP</th><th scope="col">STATUS</th><th scope="col">TYRE</th></tr></thead>
+        <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">GAP</th><th scope="col">{raceTiming ? 'BOOST' : 'STATUS'}</th><th scope="col">TYRE</th></tr></thead>
         <tbody>{rows.map((row, index) => {
         const hasBestLap = Number.isFinite(row.bestLap);
-        const timeOrGap = index === 0
-          ? hasBestLap ? formatTime(row.bestLap) : '—'
-          : hasBestLap && leader ? `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}` : '—';
+        const timeOrGap = raceTiming
+          ? index === 0
+            ? Number.isFinite(row.totalTime) ? formatTime(row.totalTime) : '—'
+            : Number.isFinite(row.lapsCompleted) && Number.isFinite(leader?.lapsCompleted) && row.lapsCompleted < leader.lapsCompleted
+              ? `+${leader.lapsCompleted - row.lapsCompleted} LAP`
+              : Number.isFinite(row.totalTime) && Number.isFinite(leader?.totalTime)
+                ? `+${Math.max(0, row.totalTime - leader.totalTime).toFixed(3)}`
+                : '—'
+          : index === 0
+            ? hasBestLap ? formatTime(row.bestLap) : '—'
+            : hasBestLap && leader ? `+${Math.max(0, row.bestLap - leader.bestLap).toFixed(3)}` : '—';
         const driverCode = row.driver?.code?.trim().toUpperCase()
           || row.driver?.name?.trim().split(/\s+/).pop()?.slice(0, 3).toUpperCase()
           || '—';
-        const compound = row.tyreCompound || '';
+        const compound = row.tyreCompound || row.tyre?.compound || '';
         const status = row.currentStatus || 'In garage';
         const statusClass = status.toLowerCase().replaceAll(' ', '-');
         return <tr className="live-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} style={{ '--team-color': row.team?.color || '#d3202f' }}>
-          <td><strong className="live-timing-tower-position">{index + 1}</strong></td>
+          <td><strong className="live-timing-tower-position">{raceTiming && row.retired ? 'RET' : index + 1}</strong></td>
           <td><span className="live-timing-tower-driver">
             <span className="live-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
             <strong className="live-timing-tower-code">{driverCode}</strong>
           </span></td>
           <td className="live-timing-tower-time-gap" title={hasBestLap && index > 0 ? `${timeOrGap} to P1` : index === 0 ? 'Leader best lap' : 'No gap available'}>{timeOrGap}</td>
-          <td><span className={`live-timing-tower-status ${statusClass}`}>{status}</span></td>
+          <td>{raceTiming
+            ? <button type="button" className={`driver-boost live-timing-tower-boost ${row.boostLap != null ? 'armed' : ''}`} onClick={() => onBoost(row.driver.id)} disabled={raceDone || row.retired || row.completed || row.boostLap != null || row.boostCooldownLaps > 0} title={row.boostLap != null ? `Boost armed for lap ${row.boostLap}` : row.boostCooldownLaps > 0 ? `Available in ${row.boostCooldownLaps} laps` : 'Boost pace for the next lap'}>{row.boostLap != null ? 'ARMED' : row.boostCooldownLaps > 0 ? `${row.boostCooldownLaps}L` : 'BOOST'}</button>
+            : <span className={`live-timing-tower-status ${statusClass}`}>{status}</span>}</td>
           <td><strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong></td>
         </tr>;
       })}</tbody></table>
@@ -2018,6 +2028,8 @@ export function Simulate() {
   const [practiceSpeed, setPracticeSpeed] = useState(1);
   const [qualifyingRadioToast, setQualifyingRadioToast] = useState(null);
   const lastQualifyingRadioEvent = useRef('');
+  const [raceLeaderToast, setRaceLeaderToast] = useState(null);
+  const previousRaceLeaderId = useRef(null);
   const [qualifyingRunPlans,setQualifyingRunPlans]=useState({});
   const [reserveDriversEnabled, setReserveDriversEnabled] = useState(false);
   const [practiceSubstitutions, setPracticeSubstitutions] = useState({});
@@ -2056,6 +2068,11 @@ export function Simulate() {
   const mandatoryDryTyreCompounds = requiresMandatoryDryTyreCompounds(selectedRace || {}, phase === 'race' ? 'race' : 'sprint', weatherMode);
   const racePhase = phase === 'sprint' ? 'sprint' : phase === 'race' ? 'race' : null;
   const phaseResult = results[phase] || ((racePhase && raceState?.format === racePhase) ? getClassification(raceState) : null);
+  const raceTimingRows = racePhase && phaseResult ? phaseResult.map(row => ({
+    ...row,
+    currentStatus: row.retired ? 'Retired' : row.completed ? 'Finished' : row.status || 'Racing',
+    tyreCompound: row.tyre?.compound || row.tyreConfig?.compound || ''
+  })) : [];
   const completedRaceAwards = raceState?.done && (phase === 'race' || phase === 'sprint') ? getRaceAwards(phaseResult || []) : null;
   const startingGridSource = phase === 'sprint' ? 'sprintQualifying' : phase === 'race' && selectedRace?.sprint_affects_grand_prix_grid ? 'sprint' : 'qualifying';
   const startingGridRows = results[startingGridSource] || [];
@@ -2408,6 +2425,33 @@ export function Simulate() {
     const timer = window.setTimeout(() => setQualifyingRadioToast(current => current?.key === qualifyingRadioToast.key ? null : current), 3600);
     return () => window.clearTimeout(timer);
   }, [qualifyingRadioToast]);
+  useEffect(() => {
+    if (!raceState || !['race', 'sprint'].includes(phase) || raceState.format !== phase) {
+      previousRaceLeaderId.current = null;
+      setRaceLeaderToast(null);
+      return;
+    }
+    const leader = getClassification(raceState).find(row => !row.retired);
+    const leaderId = leader?.driver?.id;
+    if (leaderId == null) return;
+    const nextLeaderId = String(leaderId);
+    const previousLeader = previousRaceLeaderId.current;
+    previousRaceLeaderId.current = nextLeaderId;
+    if (!previousLeader || previousLeader === nextLeaderId || raceState.lap === 0) return;
+    const surname = leader.driver.name?.trim().split(/\s+/).pop()?.toUpperCase() || leader.driver.code?.toUpperCase() || 'DRIVER';
+    const key = `${raceState.format}:${raceState.lap}:${nextLeaderId}`;
+    setRaceLeaderToast({
+      key,
+      surname,
+      teamColor: leader.team?.color || '#fff',
+      portrait: driverSeasonImage(leader.driver, selectedRace?.year)
+    });
+  }, [raceState, phase, selectedRace?.year]);
+  useEffect(() => {
+    if (!raceLeaderToast) return;
+    const timer = window.setTimeout(() => setRaceLeaderToast(current => current?.key === raceLeaderToast.key ? null : current), 4500);
+    return () => window.clearTimeout(timer);
+  }, [raceLeaderToast]);
   useEffect(() => {
     if (!raceState?.done) return;
     const resultKey = raceState.format === 'sprint' ? 'sprint' : 'race';
@@ -2923,6 +2967,11 @@ export function Simulate() {
                 <button onClick={() => { setIsRunning(false); setRaceState(null); setRaceTeamAdjustments({}); setRaceDriverAdjustments({}); setExpandedTimingDrivers(new Set()); setSelectedDriverId(null); setPitFeedback(''); setResults(current => { const next = { ...current }; delete next[phase]; return next }) }}>Reset session</button>
               </div>
             </div>
+            {raceLeaderToast && <div key={raceLeaderToast.key} className="race-leader-banner" role="status" aria-live="polite" style={{ '--team-color': raceLeaderToast.teamColor }}>
+              <span className="race-leader-banner-surname">{raceLeaderToast.surname}</span>
+              <strong>NEW RACE LEADER</strong>
+              {raceLeaderToast.portrait && <img src={raceLeaderToast.portrait} alt={`${raceLeaderToast.surname} portrait`} />}
+            </div>}
             <div className="race-view-tabs" role="tablist" aria-label="Race views">
               <button type="button" role="tab" aria-selected={raceViewTab === 'timing'} className={raceViewTab === 'timing' ? 'on' : ''} onClick={() => setRaceViewTab('timing')}>Live timing</button>
               <button type="button" role="tab" aria-selected={raceViewTab === 'performance'} className={raceViewTab === 'performance' ? 'on' : ''} onClick={() => setRaceViewTab('performance')}>Team performance</button>
@@ -2958,9 +3007,10 @@ export function Simulate() {
               <QueryStatus query={tyreImagesQuery} />
               <div className="results-panel"><div className="section-title"><h3>{raceState.done ? 'Final classification' : 'Live timing'}</h3><p>{raceState.done ? 'Chequered flag' : 'Simulation in progress'}</p></div>
                 {boostFeedback && <p className="boost-feedback" role="status">{boostFeedback}</p>}
+                <LiveTimingTower rows={raceTimingRows} session={phase === 'sprint' ? 'SPRINT' : 'GRAND PRIX'} raceTiming lap={raceState.lap} totalLaps={raceState.totalLaps} onBoost={issueDriverBoost} raceDone={raceState.done} />
                 <div className="live-timing-layout">
                   <div className="timing-stage-column">
-                    <details className="timing-details" open>
+                    <details className="timing-details">
                       <summary>Detailed timing and race controls</summary>
                       <div className="scroll"><table className="race-table live-timing-table"><thead><tr><th>POS</th><th>DRIVER</th><th>GAP</th><th>INT</th><th>LAST</th><th>BEST</th><th>TYRE</th><th>AGE</th><th>WEAR</th><th>GRIP</th><th>PITS</th><th>FUEL</th><th>PIT COMMAND</th><th>STATUS</th><th>BOOST</th><th></th></tr></thead>
                   <tbody>{phaseResult.map((entry, index) => {
