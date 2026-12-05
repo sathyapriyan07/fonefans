@@ -270,6 +270,8 @@
 .live-timing-tower-table th:nth-child(4) { width: 22%; }
 .live-timing-tower-table th:last-child,
 .live-timing-tower-table td:last-child { width: 60px; text-align: center; }
+.qualifying-classification-table th:nth-child(3),
+.qualifying-classification-table td:nth-child(3) { width: 20%; text-align: right; }
 
 .live-timing-tower-row {
   height: 44px;
@@ -461,6 +463,13 @@
   .live-timing-tower-table th:nth-child(4) { width: 23%; }
   .live-timing-tower-table th:last-child,
   .live-timing-tower-table td:last-child { width: 34px; }
+  .qualifying-classification-table { min-width: 0; table-layout: fixed; }
+  .qualifying-classification-table th:first-child,
+  .qualifying-classification-table td:first-child { width: 36px; }
+  .qualifying-classification-table th:nth-child(2),
+  .qualifying-classification-table td:nth-child(2) { width: 64%; }
+  .qualifying-classification-table th:nth-child(3),
+  .qualifying-classification-table td:nth-child(3) { width: 24%; text-align: right; }
   .live-timing-tower-position { min-width: 20px; min-height: 20px; font-size: 0.48rem; }
   .live-timing-tower-driver { gap: 4px; }
   .live-timing-tower-team { flex-basis: 18px; width: 18px; height: 18px; }

@@ -300,7 +300,6 @@ function SessionTransition({ entries, race, phaseLabel, fastestLap = Infinity, r
       : `Session leader · ${leader?.driver?.name || '—'}`;
   return <section className={`session-transition${raceResult ? ' race-finish-transition' : ''}`} aria-label={`${phaseLabel} complete`}>
     <div className="session-transition-heading">
-      <p className="eyebrow">{race?.name || 'Race weekend'} · Session complete</p>
       <h3>{title}</h3>
       <strong>{highlight}</strong>
     </div>
@@ -308,41 +307,19 @@ function SessionTransition({ entries, race, phaseLabel, fastestLap = Infinity, r
       {awards.fastestLapDriverId != null && <span><i className="race-award-badge fastest-lap">Fastest lap</i><strong>{entries.find(entry => String(entry.driver.id) === String(awards.fastestLapDriverId))?.driver?.name || '—'}</strong></span>}
       {awards.driverOfTheDay && <span><i className="race-award-badge driver-of-the-day">Driver of the day</i><strong>{awards.driverOfTheDay.driver?.name || '—'} · +{awards.driverOfTheDay.placesGained} places</strong></span>}
     </div>}
+    {raceResult && <h4 className="session-transition-classification-label">Final classification</h4>}
     <SessionPodium entries={entries} race={race} phaseLabel={phaseLabel} raceResult={raceResult} />
   </section>;
 }
-function SessionResultBars({ entries, race, phaseLabel, fastestLap, getPosition }) {
+function QualifyingClassificationTable({ entries, phaseLabel, getPosition }) {
   const classified = entries.map((entry, index) => {
     const rawPosition = getPosition(entry, index);
     const position = Number.isFinite(Number(rawPosition)) && Number(rawPosition) > 0 ? Number(rawPosition) : index + 1;
     return { entry, index, position };
   }).sort((a, b) => a.position - b.position || a.index - b.index);
   if (!classified.length) return null;
-
-  return <section className="session-result-bars" aria-label={`${phaseLabel} final classification`} role="list">
-    {classified.map(({ entry, index, position }) => {
-      const driver = entry.driver || {};
-      const team = entry.team || {};
-      const lastName = driver.name?.trim().split(/\s+/).pop()?.toUpperCase() || driver.code?.toUpperCase() || '—';
-      const isLeader = position === 1;
-      const gap = Number.isFinite(entry.bestLap) && Number.isFinite(fastestLap) && entry.bestLap > fastestLap
-        ? `+${(entry.bestLap - fastestLap).toFixed(3)}`
-        : '—';
-      return <article
-        className={`session-result-bar${isLeader ? ' session-result-bar-leader' : ''}`}
-        key={driver.id || `${position}-${index}`}
-        role="listitem"
-      >
-        <div className="session-result-bar-driver">
-          <strong className="session-result-bar-position">{position}</strong>
-          <span className="session-result-bar-team-logo">{team.logo_normal && <img src={team.logo_normal} alt="" />}</span>
-          <strong className="session-result-bar-last-name">{lastName}</strong>
-        </div>
-        <strong className="session-result-bar-time">{isLeader ? formatTime(entry.bestLap) : gap}</strong>
-        {isLeader && <BroadcastPortrait className="session-result-bar-portrait" src={driverGridImage(driver, race?.year)} name={driver.name || 'Driver'} />}
-      </article>;
-    })}
-  </section>;
+  const rows = classified.map(({ entry, position }) => ({ ...entry, position }));
+  return <LiveTimingTower rows={rows} session={phaseLabel} classification />;
 }
 function StartingGrid({ entries, race }) {
   const ordered = entries.map((entry, index) => ({
@@ -517,19 +494,19 @@ function LiveTimingCards({ rows, fastestSectors, elapsed, qualifying = false, qu
       </div>}
   </>;
 }
-function LiveTimingTower({ rows, remaining, session, raceTiming = false, lap, totalLaps, onBoost, raceDone = false }) {
+function LiveTimingTower({ rows, remaining, session, raceTiming = false, classification = false, hideHeader = false, lap, totalLaps, onBoost, raceDone = false }) {
   const leader = raceTiming ? rows[0] : rows.find(row => Number.isFinite(row.bestLap));
-  return <section className="live-timing-tower" aria-label={`${session} live timing tower`}>
-    <header className="live-timing-tower-header">
+  return <section className="live-timing-tower" aria-label={`${session} ${classification ? 'final classification' : 'live timing tower'}`}>
+    {!hideHeader && <header className="live-timing-tower-header">
       <div className="live-timing-tower-heading">
-        <strong className="live-timing-tower-session">{session} · LIVE TIMING</strong>
+        <strong className="live-timing-tower-session">{session} · {classification ? 'CLASSIFICATION' : 'LIVE TIMING'}</strong>
         <span>{rows.length} CARS</span>
       </div>
-      <div className="live-timing-tower-clock"><span>{raceTiming ? 'RACE LAP' : 'SESSION TIME'}</span><strong>{raceTiming ? `${lap} / ${totalLaps}` : qualifyingClock(remaining)}</strong></div>
-    </header>
+      <div className="live-timing-tower-clock"><span>{classification ? 'POLE TIME' : raceTiming ? 'RACE LAP' : 'SESSION TIME'}</span><strong>{classification ? leader && Number.isFinite(leader.bestLap) ? formatTime(leader.bestLap) : '—' : raceTiming ? `${lap} / ${totalLaps}` : qualifyingClock(remaining)}</strong></div>
+    </header>}
     <div className="live-timing-tower-scroll">
-      <table className="live-timing-tower-table">
-        <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">GAP</th><th scope="col">{raceTiming ? 'BOOST' : 'STATUS'}</th><th scope="col">TYRE</th></tr></thead>
+      <table className={`live-timing-tower-table${classification ? ' qualifying-classification-table' : ''}`}>
+        <thead><tr><th scope="col">POS</th><th scope="col">DRIVER / TEAM</th><th scope="col">GAP</th>{!classification && <><th scope="col">{raceTiming ? 'BOOST' : 'STATUS'}</th><th scope="col">TYRE</th></>}</tr></thead>
         <tbody>{rows.map((row, index) => {
         const hasBestLap = Number.isFinite(row.bestLap);
         const timeOrGap = raceTiming
@@ -550,16 +527,16 @@ function LiveTimingTower({ rows, remaining, session, raceTiming = false, lap, to
         const status = row.currentStatus || 'In garage';
         const statusClass = status.toLowerCase().replaceAll(' ', '-');
         return <tr className="live-timing-tower-row" key={row.driver?.id} data-driver-id={row.driver?.id} style={{ '--team-color': row.team?.color || '#d3202f' }}>
-          <td><strong className="live-timing-tower-position">{raceTiming && row.retired ? 'RET' : index + 1}</strong></td>
+          <td><strong className="live-timing-tower-position">{raceTiming && row.retired ? 'RET' : row.position ?? index + 1}</strong></td>
           <td><span className="live-timing-tower-driver">
             <span className="live-timing-tower-team">{row.team?.logo_normal && <img src={row.team.logo_normal} alt="" />}</span>
             <strong className="live-timing-tower-code">{driverCode}</strong>
           </span></td>
           <td className="live-timing-tower-time-gap" title={hasBestLap && index > 0 ? `${timeOrGap} to P1` : index === 0 ? 'Leader best lap' : 'No gap available'}>{timeOrGap}</td>
-          <td>{raceTiming
+          {!classification && <td>{raceTiming
             ? <button type="button" className={`driver-boost live-timing-tower-boost ${row.boostLap != null ? 'armed' : ''}`} onClick={() => onBoost(row.driver.id)} disabled={raceDone || row.retired || row.completed || row.boostLap != null || row.boostCooldownLaps > 0} title={row.boostLap != null ? `Boost armed for lap ${row.boostLap}` : row.boostCooldownLaps > 0 ? `Available in ${row.boostCooldownLaps} laps` : 'Boost pace for the next lap'}>{row.boostLap != null ? 'ARMED' : row.boostCooldownLaps > 0 ? `${row.boostCooldownLaps}L` : 'BOOST'}</button>
-            : <span className={`live-timing-tower-status ${statusClass}`}>{status}</span>}</td>
-          <td><strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong></td>
+            : <span className={`live-timing-tower-status ${statusClass}`}>{status}</span>}</td>}
+          {!classification && <td><strong className={`live-timing-tower-tyre ${compound}`} aria-label={compound ? `${compound} tyre` : 'No tyre'}>{tyreLetter(compound)}</strong></td>}
         </tr>;
       })}</tbody></table>
     </div>
@@ -2948,7 +2925,7 @@ export function Simulate() {
             <div className="session-control-card">
               <div className="race-status">
                 <div><span className="eyebrow">{raceState.format === 'sprint' ? 'SPRINT' : 'GRAND PRIX'}</span><strong>LAP {raceState.lap} / {raceState.totalLaps}</strong></div>
-                <div className={`control-state ${raceState.done ? 'chequered' : raceState.raceControl === 'safety_car' ? 'yellow' : 'green'}`}>{raceState.done ? 'CHEQUERED FLAG' : raceState.raceControl === 'safety_car' ? 'SAFETY CAR' : 'GREEN FLAG'}</div>
+                {!raceState.done && <div className={`control-state ${raceState.raceControl === 'safety_car' ? 'yellow' : 'green'}`}>{raceState.raceControl === 'safety_car' ? 'SAFETY CAR' : 'GREEN FLAG'}</div>}
                 <span className="qualifying-weather race-weather">{raceState.weather.wetness >= 0.65 ? 'WET' : raceState.weather.wetness >= 0.3 ? 'DAMP' : 'DRY'} TRACK</span>
               </div>
               <div className="race-controls">
@@ -2997,9 +2974,9 @@ export function Simulate() {
             </section> : <>
               {raceState.done && <SessionTransition entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} raceResult fastestLap={fastestSessionLap} />}
               <QueryStatus query={tyreImagesQuery} />
-              <div className="results-panel"><div className="section-title"><h3>{raceState.done ? 'Final classification' : 'Live timing'}</h3><p>{raceState.done ? 'Chequered flag' : 'Simulation in progress'}</p></div>
+              <div className="results-panel">{!raceState.done && <div className="section-title"><h3>Live timing</h3><p>Simulation in progress</p></div>}
                 {boostError && <p className="boost-feedback query-error" role="alert">{boostError}</p>}
-                <LiveTimingTower rows={raceTimingRows} session={phase === 'sprint' ? 'SPRINT' : 'GRAND PRIX'} raceTiming lap={raceState.lap} totalLaps={raceState.totalLaps} onBoost={issueDriverBoost} raceDone={raceState.done} />
+                <LiveTimingTower rows={raceTimingRows} session={phase === 'sprint' ? 'SPRINT' : 'GRAND PRIX'} raceTiming hideHeader lap={raceState.lap} totalLaps={raceState.totalLaps} onBoost={issueDriverBoost} raceDone={raceState.done} />
                 <div className="live-timing-layout">
                   <div className="timing-stage-column">
                     <details className="timing-details">
@@ -3052,8 +3029,8 @@ export function Simulate() {
             </>}
           </div>}
           {phaseResult && phase !== 'race' && phase !== 'sprint' && (isPractice ? null : isQualifying
-            ? <div className="results-panel session-result-bars-panel">
-              <SessionResultBars entries={phaseResult} race={selectedRace} phaseLabel={PHASE_LABELS[phase]} fastestLap={fastestSessionLap} getPosition={getPosition} />
+            ? <div className="results-panel qualifying-classification-panel">
+              <QualifyingClassificationTable entries={phaseResult} phaseLabel={PHASE_LABELS[phase]} getPosition={getPosition} />
             </div>
             : <div className="results-panel"><div className="section-title"><h3>{PHASE_LABELS[phase]} classification</h3><p>Session results</p></div>
               <div className="scroll"><table className="race-table session-classification-table"><thead><tr><th>POS</th><th>DRIVER</th><th>GAP</th><th>BEST LAP</th><th>CAR</th><th></th></tr></thead>
