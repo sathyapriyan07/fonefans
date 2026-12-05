@@ -56,3 +56,107 @@ export function createPracticeTimeline(rows = [], random = Math.random) {
   events.sort((a, b) => a.t - b.t || (a.type === 'lapComplete' ? 1 : -1));
   return { events, duration: latestEvent + 12, initialWeather };
 }
+
+export function applyPracticeDriverControls(baseEvents, {
+  elapsed = 0,
+  runChangesByDriver = {},
+  paceChangesByDriver = {},
+  goOutRequestsByDriver = {},
+  startedLapsByDriver = {}
+} = {}) {
+  const lapEventTypes = new Set(['pitExit', 'lapStart', 'sectorComplete', 'lapComplete', 'pitEntry']);
+  const driverIds = [...new Set(baseEvents.filter(event => event.driverId != null).map(event => String(event.driverId)))];
+  const events = baseEvents.filter(event => event.driverId == null || !lapEventTypes.has(event.type));
+
+  for (const driverId of driverIds) {
+    const driverEvents = baseEvents.filter(event => String(event.driverId) === driverId && lapEventTypes.has(event.type));
+    const laps = new Map();
+    for (const event of driverEvents) {
+      if (!laps.has(event.lap)) laps.set(event.lap, []);
+      laps.get(event.lap).push(event);
+    }
+
+    let previousLapEnd = null;
+    for (const [lapNumber, lapEvents] of [...laps.entries()].sort(([a], [b]) => a - b)) {
+      const pitExit = lapEvents.find(event => event.type === 'pitExit');
+      const lapStart = lapEvents.find(event => event.type === 'lapStart');
+      const lapComplete = lapEvents.find(event => event.type === 'lapComplete');
+      if (!pitExit || !lapStart || !lapComplete) continue;
+
+      const request = (goOutRequestsByDriver[driverId] || []).find(item => Number(item.lap) === Number(lapNumber));
+      const startAt = request
+        ? request.afterTime
+        : previousLapEnd == null
+          ? pitExit.t
+          : previousLapEnd + 28;
+      const started = (startedLapsByDriver[driverId] || []).includes(Number(lapNumber));
+      const runLimit = (runChangesByDriver[driverId] || []).reduce(
+        (limit, change) => startAt > change.afterTime ? change.runs : limit,
+        laps.size
+      );
+      if (lapNumber > runLimit && !request && !started) continue;
+
+      const outLapDuration = lapStart.t - pitExit.t;
+      const lapStartAt = startAt + outLapDuration;
+      const boost = (paceChangesByDriver[driverId] || []).reduce(
+        (value, change) => lapStartAt > change.afterTime ? change.boost : value,
+        0
+      );
+      const lapTime = Math.max(35, lapComplete.lapTime - boost * 0.043);
+      const ratio = lapTime / lapComplete.lapTime;
+      const sectors = lapComplete.sectors.map(time => time * ratio);
+      const sectorEvents = lapEvents.filter(event => event.type === 'sectorComplete').sort((a, b) => a.sector - b.sector);
+      let sectorElapsed = 0;
+
+      events.push({ ...pitExit, t: startAt });
+      events.push({ ...lapStart, t: lapStartAt });
+      for (const event of sectorEvents) {
+        const index = event.sector - 1;
+        sectorElapsed += sectors[index];
+        events.push({ ...event, t: lapStartAt + sectorElapsed, sectorTime: sectors[index] });
+      }
+      const lapEnd = lapStartAt + lapTime;
+      events.push({ ...lapComplete, t: lapEnd, lapTime, sectors });
+      const pitEntry = lapEvents.find(event => event.type === 'pitEntry');
+      if (pitEntry) events.push({ ...pitEntry, t: lapEnd + (pitEntry.t - lapComplete.t) });
+      previousLapEnd = lapEnd;
+    }
+  }
+
+  events.sort((a, b) => a.t - b.t || (a.type === 'lapComplete' ? 1 : -1));
+  const latestEvent = Math.max(elapsed, ...events.map(event => event.t));
+  return { events, duration: latestEvent + 12 };
+}
+
+export function practiceResultsFromTimeline(baseRows, events) {
+  return baseRows.map(row => {
+    const completedLaps = events
+      .filter(event => event.type === 'lapComplete' && String(event.driverId) === String(row.driver?.id))
+      .sort((a, b) => a.lap - b.lap);
+    const laps = completedLaps
+      .map(event => ({
+        ...(row.lapHistory?.[event.lap - 1] || {}),
+        time: event.lapTime,
+        compound: event.tyreCompound,
+        sectors: event.sectors
+      }));
+    const bestLap = Math.min(...laps.map(lap => lap.time));
+    const bestIndex = laps.findIndex(lap => lap.time === bestLap);
+    const best = laps[bestIndex];
+    const bestOriginal = row.lapHistory?.[completedLaps[bestIndex]?.lap - 1];
+    const longRun = laps.slice(2).map(lap => lap.time);
+    return {
+      ...row,
+      practiceScore: -bestLap,
+      bestLap,
+      sectors: best?.sectors || [],
+      lapCount: laps.length,
+      lapHistory: laps,
+      longRunAverage: longRun.length ? longRun.reduce((sum, time) => sum + time, 0) / longRun.length : null,
+      tyreCompound: best?.compound || row.tyreCompound,
+      tyreAge: (bestOriginal?.tyreAge ?? 0) + 1,
+      fuelLoad: bestOriginal?.fuelLoad ?? row.fuelLoad
+    };
+  }).sort((a, b) => b.practiceScore - a.practiceScore)
+    .map((row, index) => ({ ...row, practicePos: index + 1 }));
+}
