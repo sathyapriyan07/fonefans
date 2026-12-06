@@ -44,6 +44,17 @@ const DashboardCar = ({ points, leaderPoints, imageUrl, imageAlt }) => <span cla
   {imageUrl && <img className="dashboard-car" src={imageUrl} alt={imageAlt} loading="lazy" />}
 </span>;
 const PHASE_LABELS = { practice1: 'Practice 1', practice2: 'Practice 2', practice3: 'Practice 3', sprintQualifying: 'Sprint Qualifying', sprint: 'Sprint', qualifying: 'Qualifying', race: 'Grand Prix' };
+const RACE_COUNTRY_CODES = {
+  australia: 'AU', argentina: 'AR', austria: 'AT', azerbaijan: 'AZ', bahrain: 'BH',
+  belgium: 'BE', brazil: 'BR', canada: 'CA', china: 'CN', france: 'FR', germany: 'DE',
+  hungary: 'HU', india: 'IN', italy: 'IT', japan: 'JP', malaysia: 'MY', mexico: 'MX',
+  monaco: 'MC', morocco: 'MA', netherlands: 'NL', portugal: 'PT', qatar: 'QA', russia: 'RU',
+  singapore: 'SG', 'south africa': 'ZA', 'south korea': 'KR', spain: 'ES', sweden: 'SE',
+  switzerland: 'CH', turkey: 'TR', 'united arab emirates': 'AE', 'united kingdom': 'GB',
+  'great britain': 'GB', 'united states': 'US', 'united states of america': 'US', usa: 'US',
+  miami: 'US', 'las vegas': 'US', 'san marino': 'SM', luxembourg: 'LU'
+};
+const raceCountryCode = country => RACE_COUNTRY_CODES[String(country || '').trim().toLowerCase()] || null;
 const sessionLabel = session => PHASE_LABELS[session] || session;
 const newQualifyingSeed = () => {
   const values = new Uint32Array(1);
@@ -836,7 +847,7 @@ export function Drivers() {
 export function Driver() {
   const { id } = useParams(); const d = useQ(() => sb.from('drivers').select('*,driver_images(*),driver_ratings(*)').eq('id', id).single(), [id]);
   const lineups = useQ(() => sb.from('team_driver_lineups').select('*,teams(id,name,logo_normal,color)').or(`driver_1_id.eq.${id},driver_2_id.eq.${id},reserve_driver_id.eq.${id}`).order('year', { ascending: false }), [id]);
-  const raceResults = useQ(() => sb.from('race_results').select('grid_id,race_id,session_type,position,points,status,laps_completed,total_time,best_lap,result,pole_position,sprint_pole,race_win,sprint_win,fastest_lap,grand_slam,retired,races(year,round,name),grids(year),teams(id,name,logo_normal,color)').eq('driver_id', id), [id]);
+  const raceResults = useQ(() => sb.from('race_results').select('grid_id,race_id,session_type,position,points,status,laps_completed,total_time,best_lap,result,pole_position,sprint_pole,race_win,sprint_win,fastest_lap,grand_slam,retired,races(id,year,round,name,country),grids(year),teams(id,name,logo_normal,color)').eq('driver_id', id), [id]);
   const championshipResults = useQ(() => loadCareerChampionshipData(raceResults.data || []), [id, raceResults.data]);
   const teammateIds = [...new Set((lineups.data || []).flatMap(lineup => ['driver_1_id', 'driver_2_id', 'reserve_driver_id'].map(slot => lineup[slot]).filter(teammateId => teammateId !== null && teammateId !== undefined && String(teammateId) !== String(id))).map(String))];
   const teammateKey = teammateIds.slice().sort().join(',');
@@ -851,7 +862,6 @@ export function Driver() {
   const teammateHeadToHead = calculateTeammateHeadToHead(id, lineups.data || [], headToHeadResults.data || []);
   const lineupSlots = [['driver_1_id', 'Race driver 1'], ['driver_2_id', 'Race driver 2'], ['reserve_driver_id', 'Reserve driver']];
   const history = [...(raceResults.data || [])].sort(resultOrder);
-  const weekendHistory = groupRaceWeekends(history);
   const careerStats = getCareerStats(history);
   const careerRecords = getCareerRecords(history);
   const raceFinishes = history.filter(row => row.session_type === 'race');
@@ -872,7 +882,7 @@ export function Driver() {
     : null;
   const formatCareerPercentage = value => Number.isFinite(value) ? `${value.toFixed(1)}%` : '—';
   const imageLabels = { pole_url: 'Pole portrait', grid_url: 'Grid portrait', card_url: 'Driver card' };
-  return <><div className="driver-profile-top" id="driver-overview"><h2>{driver.name} <small>#{driver.number} <span className="driver-code">{driver.code}</span></small></h2>
+  return <><div className="driver-profile-top" id="driver-overview"><h2><span className="driver-profile-name">{driver.name}</span> <small>#{driver.number} <span className="driver-code">{driver.code}</span></small></h2>
     {heroImage && <div className="driver-profile-hero"><img src={heroImage} alt={`${driver.name} portrait`} /></div>}</div>
     <ProfileTabs label="Driver profile sections" items={[["driver-overview", 'Overview'], ['driver-teams', 'Career history'], ['driver-head-to-head', 'Teammates'], ['driver-statistics', 'Statistics'], ['driver-gallery', 'Gallery']]} />
     <div className="driver-profile-meta"><p>{driver.nationality_logo && <img height="16" src={driver.nationality_logo} alt="" />} {driver.nationality}</p><p>{driver.bio}</p></div>
@@ -880,7 +890,7 @@ export function Driver() {
       <div className="driver-detail-content"><section className="driver-team-history" id="driver-teams"><h3>Teams &amp; teammates</h3><QueryStatus query={lineups} empty="No team history recorded." /><QueryStatus query={rosterDrivers} />
         {lineups.data?.map(lineup => {
           const assigned = lineupSlots.map(([key, label]) => ({ id: lineup[key], label })).filter(slot => slot.id); const role = assigned.find(slot => String(slot.id) === String(driver.id))?.label;
-          return <article className="driver-team-season" key={`${lineup.team_id}-${lineup.year}`}><div className="driver-team-season-head"><Link className="driver-team-link" to={`/teams/${lineup.team_id}`}>{lineup.teams?.logo_normal && <img src={lineup.teams.logo_normal} alt="" />}<strong>{lineup.teams?.name || 'Team'}</strong></Link><span>{lineup.year === new Date().getFullYear() ? 'Current season' : lineup.year}</span>{role && <small>{role}</small>}</div>
+          return <article className="driver-team-season" key={`${lineup.team_id}-${lineup.year}`} style={broadcastTeamStyle(lineup.teams)}><div className="driver-team-season-head"><Link className="driver-team-link" to={`/teams/${lineup.team_id}`}>{lineup.teams?.logo_normal && <img src={lineup.teams.logo_normal} alt="" />}<strong>{lineup.teams?.name || 'Team'}</strong></Link><span>{lineup.year === new Date().getFullYear() ? 'Current season' : lineup.year}</span>{role && <small>{role}</small>}</div>
             <ul className="driver-teammates">{assigned.filter(slot => String(slot.id) !== String(driver.id)).map(slot => { const teammate = driverById.get(String(slot.id)); return <li key={`${lineup.year}-${slot.id}`}><Link to={`/drivers/${slot.id}`} className="driver-teammate-link"><small>{slot.label}</small><strong>{teammate?.name || `Driver #${slot.id}`}</strong></Link></li> })}</ul>
           </article>
         })}</section>
@@ -922,13 +932,22 @@ export function Driver() {
             [`Most positions gained in a race${careerRecords.mostPositionsGained.year ? ` (${careerRecords.mostPositionsGained.year}${careerRecords.mostPositionsGained.raceName ? ` · ${careerRecords.mostPositionsGained.raceName}` : ''})` : ''}`, careerRecords.mostPositionsGained.value === null ? '—' : careerRecords.mostPositionsGained.value],
             [`Furthest-back winning start${careerRecords.furthestWinningPosition?.year ? ` (${careerRecords.furthestWinningPosition.year}${careerRecords.furthestWinningPosition.raceName ? ` · ${careerRecords.furthestWinningPosition.raceName}` : ''})` : ''}`, careerRecords.furthestWinningPosition?.position ? `P${careerRecords.furthestWinningPosition.position}` : '—']
           ].map(([label, count]) => <div className="career-achievement" key={label}><strong>{count}</strong><span>{label}</span></div>)}
-        </div></details>{championshipResults.error && <QueryStatus query={championshipResults} />}<div className="section-title"><div><h3>Race history</h3><p>All saved sessions and session awards</p></div></div><QueryStatus query={raceResults} empty="No saved race results yet." />
-          {!!weekendHistory.length && <div className="weekend-history">{weekendHistory.map(weekend => <details className="weekend-history-item" key={weekend.key}>
-            <summary className="weekend-history-summary"><span className="weekend-history-year">{weekend.year || '—'}</span><span className="weekend-history-name"><small>ROUND {weekend.round || '—'}</small><strong>{weekend.raceName}</strong></span><span className="weekend-history-count">{weekend.sessions.length} sessions</span><strong className="weekend-history-points">{weekend.pointsTotal} pts</strong></summary>
-            <div className="weekend-history-details"><div className="weekend-history-columns driver-weekend-columns"><span>SESSION</span><span>TEAM</span><span>POS</span><span>PTS</span><span>AWARDS</span><span>TIME</span></div>
-              {weekend.sessions.map(session => session.rows.map(row => <div className="weekend-history-row driver-weekend-row" key={`${session.session_type}-${row.driver_id}`}><span data-label="Session">{sessionLabel(session.session_type)}</span><span data-label="Team"><Link to={`/teams/${row.teams?.id}`}>{row.teams?.name || 'Team'}</Link></span><span data-label="Position">{row.position === 1 ? 'P1' : `P${row.position}`}{row.retired ? ' · DNF' : ''}</span><span data-label="Points">{row.points}</span><span data-label="Awards">{resultAwards(row).join(' · ') || '—'}</span><span data-label="Time">{row.total_time !== null && Number.isFinite(Number(row.total_time)) ? formatTime(Number(row.total_time)) : '—'}</span></div>))}
-            </div>
-          </details>)}</div>}
+        </div></details>{championshipResults.error && <QueryStatus query={championshipResults} />}<div className="section-title"><div><h3>Race history</h3><p>Grand Prix results</p></div></div><QueryStatus query={raceResults} empty="No Grand Prix results saved yet." />
+          {!raceResults.loading && !raceResults.error && raceResults.data?.length > 0 && !raceFinishes.length && <p className="muted">No Grand Prix results saved yet.</p>}
+          {!!raceFinishes.length && <div className="scroll driver-race-results-scroll"><table className="driver-race-results"><thead><tr><th scope="col">Grand Prix</th><th scope="col">Team</th><th scope="col">Race pos.</th><th scope="col">Pts</th></tr></thead><tbody>
+            {raceFinishes.map(row => {
+              const race = row.races || {};
+              const raceLabel = race.country || race.name || '—';
+              const flag = raceCountryCode(race.country);
+              const position = row.retired || row.status === 'Retired' ? 'DNF' : row.position ?? '—';
+              return <tr key={`${row.race_id}-${row.session_type}-${row.driver_id}`}>
+                <td><span className={`driver-race-grand-prix${flag ? ' has-flag' : ''}`}>{flag && <img className="driver-race-flag" src={`https://flagsapi.com/${flag}/flat/24.png`} alt="" aria-hidden="true" loading="lazy" />}<span className="driver-race-label">{race.id ? <Link to={`/races/${race.id}`}>{raceLabel}</Link> : raceLabel}<small>{race.year || '—'}</small></span></span></td>
+                <td>{row.teams?.id ? <Link to={`/teams/${row.teams.id}`}>{row.teams.name || '—'}</Link> : row.teams?.name || '—'}</td>
+                <td>{position}</td>
+                <td>{row.points ?? '—'}</td>
+              </tr>;
+            })}
+          </tbody></table></div>}
         </section>
         <div className="driver-gallery" id="driver-gallery">{years.map(year => <section className="driver-gallery-year" key={year}><h3>{year}</h3><div className="driver-gallery-grid">{images.filter(image => image.year === year).flatMap(image => ['pole_url', 'grid_url', 'card_url'].filter(key => image[key]).map(key => <figure key={`${image.id}-${key}`}><img src={image[key]} alt={`${driver.name} ${imageLabels[key]}, ${year}`} /><figcaption>{imageLabels[key]}</figcaption></figure>))}</div></section>)}</div></div></div></>
 }
