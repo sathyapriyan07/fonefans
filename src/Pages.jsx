@@ -582,7 +582,7 @@ function LiveTimingTower({ rows, remaining, session, raceTiming = false, classif
 const CAR = CAR_OVERALL_ATTRIBUTES.map(attribute => attribute.key);
 const one = x => Array.isArray(x) ? x[0] : x;
 function ProfileTabs({ label, items }) {
-  return <nav className="entity-profile-tabs" aria-label={label}>{items.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}</nav>;
+  return <nav className="entity-profile-tabs" aria-label={label} data-count={items.length}>{items.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}</nav>;
 }
 async function loadHomeDashboard() {
   const count = async table => {
@@ -884,7 +884,7 @@ export function Driver() {
   const imageLabels = { pole_url: 'Pole portrait', grid_url: 'Grid portrait', card_url: 'Driver card' };
   return <><div className="driver-profile-top" id="driver-overview"><h2><span className="driver-profile-name">{driver.name}</span> <small>#{driver.number} <span className="driver-code">{driver.code}</span></small></h2>
     {heroImage && <div className="driver-profile-hero"><img src={heroImage} alt={`${driver.name} portrait`} /></div>}</div>
-    <ProfileTabs label="Driver profile sections" items={[["driver-overview", 'Overview'], ['driver-teams', 'Career history'], ['driver-head-to-head', 'Teammates'], ['driver-statistics', 'Statistics'], ['driver-gallery', 'Gallery']]} />
+    <ProfileTabs label="Driver profile sections" items={[["driver-overview", 'Overview'], ['driver-teams', 'Career history'], ['driver-race-history', 'Race history'], ['driver-head-to-head', 'Teammates'], ['driver-statistics', 'Statistics'], ['driver-gallery', 'Gallery']]} />
     <div className="driver-profile-meta"><p>{driver.nationality_logo && <img height="16" src={driver.nationality_logo} alt="" />} {driver.nationality}</p><p>{driver.bio}</p></div>
     <div className="split"><div id="driver-statistics">{['race', 'overtaking', 'speed', 'experience', 'qualifying', 'defence'].map(k => <Bar key={k} l={k} v={r[k]} />)}</div>
       <div className="driver-detail-content"><section className="driver-team-history" id="driver-teams"><h3>Teams &amp; teammates</h3><QueryStatus query={lineups} empty="No team history recorded." /><QueryStatus query={rosterDrivers} />
@@ -894,7 +894,7 @@ export function Driver() {
             <ul className="driver-teammates">{assigned.filter(slot => String(slot.id) !== String(driver.id)).map(slot => { const teammate = driverById.get(String(slot.id)); return <li key={`${lineup.year}-${slot.id}`}><Link to={`/drivers/${slot.id}`} className="driver-teammate-link"><small>{slot.label}</small><strong>{teammate?.name || `Driver #${slot.id}`}</strong></Link></li> })}</ul>
           </article>
         })}</section>
-        <section className="teammate-head-to-head" id="driver-head-to-head"><div className="section-title"><div><h3>Teammate head-to-head</h3><p>Session results from weekends where you shared a team</p></div></div><QueryStatus query={headToHeadResults} />
+        <section className="teammate-head-to-head" id="driver-head-to-head"><div className="section-title"><div><h3>Teammate head-to-head</h3></div></div><QueryStatus query={headToHeadResults} />
           {!headToHeadResults.loading && !headToHeadResults.error && !teammateHeadToHead.length && <p className="muted">No shared teammate results saved yet.</p>}
           {!!teammateHeadToHead.length && <div className="teammate-head-to-head-grid">{teammateHeadToHead.map(record => {
             const teammate = driverById.get(String(record.teammateId)); return <article className="teammate-h2h-card" key={record.key} style={{ '--team-color': record.teamColor || '#d3202f' }}>
@@ -906,7 +906,7 @@ export function Driver() {
             </article>
           })}</div>}
         </section>
-        <section className="race-history" id="driver-race-history"><details className="career-achievements-panel" open><summary className="career-achievements-toggle"><span><strong>Career achievements</strong><small>Totals, rates, and titles calculated from saved results</small></span></summary><div className="career-achievements driver-career-achievements">
+        <section className="driver-career-achievements-section"><details className="career-achievements-panel"><summary className="career-achievements-toggle"><span><strong>Career achievements</strong><small>Totals, rates, and titles calculated from saved results</small></span></summary><div className="career-achievements driver-career-achievements">
           {[
             ['GP starts', careerStats.starts], ['Points', careerStats.points],
             ['Avg. starting pos.', Number.isFinite(careerStats.averageStartingPosition) ? careerStats.averageStartingPosition.toFixed(1) : '—'],
@@ -932,7 +932,8 @@ export function Driver() {
             [`Most positions gained in a race${careerRecords.mostPositionsGained.year ? ` (${careerRecords.mostPositionsGained.year}${careerRecords.mostPositionsGained.raceName ? ` · ${careerRecords.mostPositionsGained.raceName}` : ''})` : ''}`, careerRecords.mostPositionsGained.value === null ? '—' : careerRecords.mostPositionsGained.value],
             [`Furthest-back winning start${careerRecords.furthestWinningPosition?.year ? ` (${careerRecords.furthestWinningPosition.year}${careerRecords.furthestWinningPosition.raceName ? ` · ${careerRecords.furthestWinningPosition.raceName}` : ''})` : ''}`, careerRecords.furthestWinningPosition?.position ? `P${careerRecords.furthestWinningPosition.position}` : '—']
           ].map(([label, count]) => <div className="career-achievement" key={label}><strong>{count}</strong><span>{label}</span></div>)}
-        </div></details>{championshipResults.error && <QueryStatus query={championshipResults} />}<div className="section-title"><div><h3>Race history</h3><p>Grand Prix results</p></div></div><QueryStatus query={raceResults} empty="No Grand Prix results saved yet." />
+        </div></details>{championshipResults.error && <QueryStatus query={championshipResults} />}</section>
+        <section className="race-history" id="driver-race-history"><div className="section-title"><div><h3>Race history</h3><p>Grand Prix results</p></div></div><QueryStatus query={raceResults} empty="No Grand Prix results saved yet." />
           {!raceResults.loading && !raceResults.error && raceResults.data?.length > 0 && !raceFinishes.length && <p className="muted">No Grand Prix results saved yet.</p>}
           {!!raceFinishes.length && <div className="scroll driver-race-results-scroll"><table className="driver-race-results"><thead><tr><th scope="col">Grand Prix</th><th scope="col">Team</th><th scope="col">Race pos.</th><th scope="col">Pts</th></tr></thead><tbody>
             {raceFinishes.map(row => {
