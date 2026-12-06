@@ -257,8 +257,10 @@
  .team-grid .team-card.has-normal-logo{flex-direction:column;gap:8px}
  .team-grid .team-card.has-normal-logo img{width:auto;max-width:72%;max-height:56px}
  .team-card-name{font-size:.72rem}
- .entity-profile-tabs{margin:5px 0 12px}
- .entity-profile-tabs a{padding:8px 10px;font-size:.72rem}
+ .entity-profile-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:5px 0 12px}
+ .entity-profile-tabs a{min-width:0;padding:6px 4px;font-size:.6rem;text-align:center}
+ .entity-profile-tabs a:nth-child(-n+2){grid-column:span 3}
+ .entity-profile-tabs a:nth-child(n+3){grid-column:span 2}
  .race-calendar-table{min-width:790px}
  .race-detail-heading{padding:12px}
  .race-detail-metrics{gap:8px}

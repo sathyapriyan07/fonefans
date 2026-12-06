@@ -875,7 +875,7 @@ export function Driver() {
   return <><div className="driver-profile-top" id="driver-overview"><h2>{driver.name} <small>#{driver.number} <span className="driver-code">{driver.code}</span></small></h2>
     {heroImage && <div className="driver-profile-hero"><img src={heroImage} alt={`${driver.name} portrait`} /></div>}</div>
     <ProfileTabs label="Driver profile sections" items={[["driver-overview", 'Overview'], ['driver-teams', 'Career history'], ['driver-head-to-head', 'Teammates'], ['driver-statistics', 'Statistics'], ['driver-gallery', 'Gallery']]} />
-    <p>{driver.nationality_logo && <img height="16" src={driver.nationality_logo} alt="" />} {driver.nationality}</p><p>{driver.bio}</p>
+    <div className="driver-profile-meta"><p>{driver.nationality_logo && <img height="16" src={driver.nationality_logo} alt="" />} {driver.nationality}</p><p>{driver.bio}</p></div>
     <div className="split"><div id="driver-statistics">{['race', 'overtaking', 'speed', 'experience', 'qualifying', 'defence'].map(k => <Bar key={k} l={k} v={r[k]} />)}</div>
       <div className="driver-detail-content"><section className="driver-team-history" id="driver-teams"><h3>Teams &amp; teammates</h3><QueryStatus query={lineups} empty="No team history recorded." /><QueryStatus query={rosterDrivers} />
         {lineups.data?.map(lineup => {
