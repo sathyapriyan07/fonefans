@@ -317,8 +317,8 @@
  .entity-profile-tabs a{min-width:0;padding:6px 4px;font-size:.6rem;text-align:center}
  .entity-profile-tabs a:nth-child(-n+2){grid-column:span 3}
  .entity-profile-tabs a:nth-child(n+3){grid-column:span 2}
- .entity-profile-tabs[data-count="6"]{grid-template-columns:repeat(4,minmax(0,1fr))}
- .entity-profile-tabs[data-count="6"] a:nth-child(-n+2){grid-column:span 2}
+ .entity-profile-tabs[data-count="6"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .entity-profile-tabs[data-count="6"] a:nth-child(-n+2){grid-column:span 1}
  .entity-profile-tabs[data-count="6"] a:nth-child(n+3){grid-column:span 1}
  .race-calendar-table{min-width:790px}
  .race-detail-heading{padding:12px}

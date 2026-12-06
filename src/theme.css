@@ -2827,7 +2827,7 @@ th {
   align-items: center;
   width: fit-content;
   min-height: 0;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   padding: 0;
   border: 0 !important;
   border-radius: 0;
@@ -2835,10 +2835,8 @@ th {
   color: #f4f4f5 !important;
   cursor: pointer;
   font-family: Formula1Bold, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 600;
 }
 
 .practice-reserve-toggle input[type="checkbox"] {
@@ -2854,15 +2852,15 @@ th {
 
 .practice-reserve-toggle > span {
   position: relative;
-  padding-left: 52px;
+  padding-left: 42px;
 }
 
 .practice-reserve-toggle > span::before {
   position: absolute;
   top: 50%;
   left: 0;
-  width: 40px;
-  height: 22px;
+  width: 32px;
+  height: 18px;
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 999px;
   background: #1c1c1c;
@@ -2875,8 +2873,8 @@ th {
   position: absolute;
   top: 50%;
   left: 3px;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: #d4d4d8;
   content: "";
@@ -2891,7 +2889,7 @@ th {
 
 .practice-reserve-toggle input:checked + span::after {
   background: #27272a;
-  transform: translate(18px, -50%);
+  transform: translate(12px, -50%);
 }
 
 .practice-reserve-toggle input:focus-visible + span::before {
@@ -2901,8 +2899,8 @@ th {
 
 .practice-reserve-panel {
   display: grid;
-  gap: 12px;
-  margin: 12px 0;
+  gap: 8px;
+  margin: 8px 0;
   padding: 0;
   border: 0 !important;
   border-radius: 0;
@@ -2913,32 +2911,33 @@ th {
 .practice-reserve-heading h4 {
   margin: 0;
   color: #f4f4f5;
-  font-family: Formula1Black, sans-serif;
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-family: Formula1Bold, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .practice-reserve-heading p {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: rgb(255 255 255 / 60%);
   font-family: Formula1Bold, sans-serif;
-  font-size: 0.75rem;
+  font-size: 0.66rem;
 }
 
 .practice-reserve-panel .practice-substitution-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 0;
 }
 
 .practice-reserve-panel .practice-substitution-card {
   display: grid;
-  align-content: start;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 42%);
+  align-items: center;
+  gap: 4px 12px;
   min-width: 0;
-  padding: 0;
+  padding: 8px 0;
   border: 0;
-  border-left: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
   border-radius: 0;
   background: transparent !important;
   color: #f4f4f5 !important;
@@ -2953,10 +2952,10 @@ th {
 
 .practice-substitution-team-logo {
   display: grid;
-  flex: 0 0 24px;
+  flex: 0 0 20px;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }
 
 .practice-substitution-team-logo img {
@@ -2966,12 +2965,18 @@ th {
   object-fit: contain;
 }
 
-.practice-substitution-team > strong {
+.practice-substitution-team-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.practice-substitution-team-copy > strong {
   min-width: 0;
   overflow: hidden;
   font-family: Formula1Bold, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.7rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2980,71 +2985,35 @@ th {
   overflow: hidden;
   color: rgb(255 255 255 / 60%);
   font-family: Formula1Bold, sans-serif;
-  font-size: 0.7rem;
+  font-size: 0.62rem;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .practice-substitution-status {
+  grid-column: 2;
+  justify-self: end;
   color: rgb(255 255 255 / 60%);
   font-family: Formula1Bold, sans-serif;
-  font-size: 0.7rem;
+  font-size: 0.64rem;
 }
 
-.practice-substitution-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-}
-
-.practice-substitution-choice {
-  position: relative;
-  display: grid;
-  place-items: center;
+.practice-substitution-select {
+  grid-column: 2;
+  width: 100%;
   min-width: 0;
-  min-height: 40px;
-  padding: 8px;
-  border: 1px solid rgb(255 255 255 / 10%);
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid rgb(255 255 255 / 14%);
   border-radius: 4px;
-  background: #262626;
+  background: #222;
   color: #e4e4e7;
-  cursor: pointer;
   font-family: Formula1Bold, sans-serif !important;
-  font-size: 0.65rem;
-  font-weight: 500;
-  text-align: center;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  font-size: 0.64rem;
 }
 
-.practice-substitution-choice:hover {
-  border-color: rgb(255 255 255 / 24%);
-  background: #303030;
-}
-
-.practice-substitution-choice.is-selected {
-  border-color: rgb(255 255 255 / 32%);
-  background: #3a3a3a;
-  color: #fff;
-}
-
-.practice-substitution-choice input {
-  position: absolute;
-  width: 1px !important;
-  height: 1px !important;
-  margin: 0;
-  opacity: 0;
-}
-
-.practice-substitution-choice > span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.practice-substitution-choice input:focus-visible + span {
-  border-radius: 2px;
+.practice-substitution-select:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
@@ -3052,6 +3021,7 @@ th {
 @media (min-width: 640px) {
   .practice-reserve-panel .practice-substitution-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
   }
 }
 

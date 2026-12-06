@@ -1423,3 +1423,14 @@ export function calculateStandings(completedRaces=[],entries=[]){
  const order=(a,b)=>b.points-a.points||b.wins-a.wins||b.podiums-a.podiums||a.name.localeCompare(b.name);
  return {drivers:[...drivers.values()].sort(order),teams:[...teams.values()].sort(order)};
 }
+export function getTitleContenders(drivers=[],calendar=[],completedRaces=[]){
+ const leaderPoints=Math.max(0,...drivers.map(driver=>Number(driver.points)||0));
+ const completedByRace=new Map(completedRaces.map(race=>[String(race.raceId),race]));
+ const maximumRemainingPoints=calendar.reduce((total,race)=>{
+  const saved=completedByRace.get(String(race.id));
+  const grandPrixPoints=saved?.raceResults?.length?0:RACE_PTS[0];
+  const sprintPoints=race.is_sprint&&!saved?.sprintResults?.length?SPRINT_PTS[0]:0;
+  return total+grandPrixPoints+sprintPoints;
+ },0);
+ return drivers.filter(driver=>(Number(driver.points)||0)+maximumRemainingPoints>=leaderPoints);
+}

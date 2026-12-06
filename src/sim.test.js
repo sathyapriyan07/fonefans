@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activateDriverBoost,advanceRaceIfRunning,advanceRaceLap,applyDriverPerformanceBoosts,applyPracticeSubstitutions,applyTeamPerformanceBoosts,calculateStandings,calculateTeammateHeadToHead,createRaceState,getBestCareerPositions,getCareerChampionships,getCareerRecords,getCareerStats,getClassification,getTeamCareerStats,getWeekendAwards,practice,qualify,requiresMandatoryDryTyreCompounds,setDriverRaceAdjustments,setPitInstruction,setTeamRaceAdjustments,simulateQualifyingSession,simulateQualifyingWeekend,simulateRace,TYRES} from './sim.js';
+import {activateDriverBoost,advanceRaceIfRunning,advanceRaceLap,applyDriverPerformanceBoosts,applyPracticeSubstitutions,applyTeamPerformanceBoosts,calculateStandings,calculateTeammateHeadToHead,createRaceState,getBestCareerPositions,getCareerChampionships,getCareerRecords,getCareerStats,getClassification,getTeamCareerStats,getTitleContenders,getWeekendAwards,practice,qualify,requiresMandatoryDryTyreCompounds,setDriverRaceAdjustments,setPitInstruction,setTeamRaceAdjustments,simulateQualifyingSession,simulateQualifyingWeekend,simulateRace,TYRES} from './sim.js';
 
 function entry(id,{driver={},team={},car={}}={}){
  return {
@@ -53,6 +53,26 @@ test('season standings aggregate sprint and race points with Grand Prix wins and
  assert.deepEqual(standings.teams.map(row=>[row.id,row.points,row.wins,row.podiums,row.poles]),[
   ['team-b',51,1,2,1],['team-a',47,1,2,1],['team-c',0,0,0,0]
  ]);
+});
+
+test('title contenders include only drivers who can reach the lead with remaining race and sprint points',()=>{
+ const drivers=[
+  {id:1,points:100},
+  {id:2,points:42},
+  {id:3,points:41}
+ ];
+ const calendar=[
+  {id:1,is_sprint:true},
+  {id:2,is_sprint:false},
+  {id:3,is_sprint:true},
+  {id:4,is_sprint:true}
+ ];
+ const completedRaces=[
+  {raceId:2,raceResults:[{}],sprintResults:[]},
+  {raceId:3,raceResults:[],sprintResults:[{}]},
+  {raceId:4,raceResults:[{}],sprintResults:[{}]}
+ ];
+ assert.deepEqual(getTitleContenders(drivers,calendar,completedRaces),drivers.slice(0,2));
 });
 
 test('season standings preserve team logos when saved race snapshots omit them',()=>{

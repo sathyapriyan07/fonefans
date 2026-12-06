@@ -1,5 +1,5 @@
 @font-face {
-  font-family: Formula1Broadcast;
+  font-family: FuturaCondensedPT;
   src: url('/f1fonts/Formula1-Black.ttf') format('truetype');
   font-style: normal;
   font-weight: 900;
@@ -15,11 +15,11 @@
 
 .standings-panel.broadcast-standings.broadcast-standings {
   margin: 16px 0 24px;
-  padding: clamp(14px, 2.4vw, 24px);
-  overflow: hidden;
-  border: 1px solid #293138;
-  border-radius: 8px;
-  background: #000;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: #fff;
 }
 
@@ -153,6 +153,102 @@
   row-gap: 5px;
 }
 
+.broadcast-contention-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.broadcast-contention-header h4 {
+  margin: 0;
+  color: #fff;
+  font-size: 0.82rem;
+}
+
+.broadcast-contention-header span {
+  color: #a1aab0;
+  font-size: 0.62rem;
+}
+
+.broadcast-contention-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
+  gap: 6px;
+}
+
+.broadcast-contention-driver {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 0.68;
+  border: 1px solid #394148;
+  background: #111;
+  color: #fff;
+}
+
+.broadcast-contention-driver.is-contender {
+  border-color: #fff;
+}
+
+.broadcast-contention-driver.is-out {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+
+.broadcast-contention-portrait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(#252525, #080808);
+}
+
+.broadcast-contention-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.broadcast-contention-portrait > span {
+  color: #aeb6bc;
+  font-size: 2rem;
+  font-weight: 900;
+}
+
+.broadcast-contention-copy {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 2px;
+  background: var(--standing-team-color, #333);
+  color: var(--standing-text-color, #fff);
+  text-align: center;
+}
+
+.broadcast-contention-copy strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.68rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.broadcast-contention-copy span {
+  font-size: 0.55rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .broadcast-standing-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 76px;
@@ -215,7 +311,7 @@
 .broadcast-standing-name {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-family: Formula1Broadcast, sans-serif;
+  font-family: FuturaCondensedPT, sans-serif;
   font-size: 1.125rem;
   font-style: normal !important;
   font-weight: 900;
@@ -291,7 +387,7 @@
 }
 
 .broadcast-standing-points > strong {
-  font-family: Formula1Broadcast, sans-serif;
+  font-family: FuturaCondensedPT, sans-serif;
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
@@ -362,67 +458,108 @@
 
 @media (max-width: 600px) {
   .standings-panel.broadcast-standings.broadcast-standings {
-    margin: 10px 0 18px;
-    padding: 12px 9px;
+    margin: 6px 0 12px;
+    padding: 0;
   }
 
   .broadcast-standings-header {
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 6px;
+    margin-bottom: 8px;
   }
 
   .broadcast-standings-header h3 {
-    font-size: 1.2rem;
+    font-size: 1rem;
   }
 
   .broadcast-standings-header p {
-    max-width: 46ch;
-    font-size: 0.67rem;
-    line-height: 1.4;
+    max-width: none;
+    margin-top: 3px;
+    font-size: 0.58rem;
+    line-height: 1.2;
   }
 
   .broadcast-standings-controls {
-    gap: 8px;
+    gap: 6px;
   }
 
   .standings-view-toggle button {
-    min-height: 32px;
-    padding: 6px 10px;
-    font-size: 0.66rem;
+    min-height: 26px;
+    padding: 4px 8px;
+    font-size: 0.6rem;
   }
 
   .broadcast-detailed-toggle {
-    gap: 7px;
-    font-size: 0.66rem;
-  }
-
-  .broadcast-standing-card {
-    grid-template-columns: minmax(0, 1fr) 60px;
     gap: 5px;
-    height: 38px;
-    min-height: 38px;
+    font-size: 0.58rem;
   }
 
-  .broadcast-standing-banner {
-    height: 38px;
-    min-height: 38px;
+  .broadcast-toggle-track {
+    width: 36px;
+    height: 20px;
+    padding: 2px;
   }
 
-  .broadcast-standing-banner {
-    grid-template-columns: 52px minmax(0, 1fr) 48px;
+  .broadcast-toggle-track i {
+    width: 14px;
+    height: 14px;
   }
 
-  .broadcast-standing-logo img {
-    width: 48px;
-    height: 34px;
+  .broadcast-detailed-toggle input:checked + .broadcast-toggle-track i {
+    transform: translateX(14px);
   }
 
-  .broadcast-standing-copy {
+  .broadcast-standings-group h4 {
+    margin-bottom: 4px;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+  }
+
+  .broadcast-standings-list {
+    row-gap: 3px;
+  }
+
+  .broadcast-contention-grid {
+    grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+    gap: 5px;
+  }
+
+  .broadcast-contention-copy {
+    gap: 1px;
     padding: 3px 2px;
   }
 
+  .broadcast-contention-copy strong {
+    font-size: 0.62rem;
+  }
+
+  .broadcast-contention-copy span {
+    font-size: 0.52rem;
+  }
+
+  .broadcast-standing-card {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 3px;
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .broadcast-standing-banner {
+    grid-template-columns: 36px minmax(0, 1fr) 34px;
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .broadcast-standing-logo img {
+    width: 34px;
+    height: 26px;
+  }
+
+  .broadcast-standing-copy {
+    padding: 2px;
+  }
+
   .broadcast-standing-name {
-    font-size: 1.125rem;
+    font-size: 0.9rem;
   }
 
   .broadcast-standing-stats {
@@ -439,21 +576,31 @@
   }
 
   .broadcast-driver-portrait {
-    width: 48px;
-    height: 38px;
+    width: 34px;
+    height: 30px;
+  }
+
+  .broadcast-driver-portrait img {
+    width: 34px;
+    height: calc(100% + 3px);
+  }
+
+  .broadcast-driver-portrait svg {
+    width: 26px;
+    height: 30px;
   }
 
   .broadcast-standing-points {
-    height: 38px;
-    min-height: 38px;
+    height: 30px;
+    min-height: 30px;
   }
 
   .broadcast-standing-points > strong {
-    font-size: 1.25rem;
+    font-size: 1rem;
   }
 
   .constructor-standing-card .broadcast-standing-banner {
-    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-columns: 36px minmax(0, 1fr);
   }
 
 }

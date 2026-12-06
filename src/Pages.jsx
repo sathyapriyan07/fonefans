@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { sb } from './supabase.js'; import { activateDriverBoost, advanceRaceIfRunning, advanceRaceLap, applyDriverPerformanceBoosts, applyPracticeSubstitutions, applyTeamPerformanceBoosts, calculateStandings, calculateTeammateHeadToHead, createRaceState, getBestCareerPositions, getCareerChampionships, getCareerRecords, getCareerStats, getClassification, getTeamCareerStats, getWeekendAwards, getWeekendPhases, practice, requiresMandatoryDryTyreCompounds, setDriverRaceAdjustments, setPitInstruction, setTeamRaceAdjustments, simulateQualifyingWeekend } from './sim.js';
+import { sb } from './supabase.js'; import { activateDriverBoost, advanceRaceIfRunning, advanceRaceLap, applyDriverPerformanceBoosts, applyPracticeSubstitutions, applyTeamPerformanceBoosts, calculateStandings, calculateTeammateHeadToHead, createRaceState, getBestCareerPositions, getCareerChampionships, getCareerRecords, getCareerStats, getClassification, getTeamCareerStats, getTitleContenders, getWeekendAwards, getWeekendPhases, practice, requiresMandatoryDryTyreCompounds, setDriverRaceAdjustments, setPitInstruction, setTeamRaceAdjustments, simulateQualifyingWeekend } from './sim.js';
 import SearchableSelect from './SearchableSelect.jsx';
 import './liveTiming.css';
 import './dashboard.css';
@@ -2080,6 +2080,8 @@ export function Simulate() {
   const seasonRacesCompleted = Boolean(grid && races.data?.length && races.data.every(race => savedSeason.some(result => String(result.raceId) === String(race.id) && result.raceResults.length > 0)));
   const upcomingRace = races.data?.find(race => Number(race.year) === Number(grid?.year) && !savedSeason.some(result => String(result.raceId) === String(race.id) && result.raceResults.length > 0));
   const seasonStandings = calculateStandings(savedSeason, entries);
+  const titleContenders = getTitleContenders(seasonStandings.drivers, races.data || [], savedSeason);
+  const titleContenderIds = new Set(titleContenders.map(driver => String(driver.id)));
   const seasonDriverById = new Map(entries.map(entry => [String(entry.driver.id), entry.driver]));
   const phase = phases[Math.min(phaseIndex, phases.length - 1)];
   const mandatoryDryTyreCompounds = requiresMandatoryDryTyreCompounds(selectedRace || {}, phase === 'race' ? 'race' : 'sprint', weatherMode);
@@ -2831,18 +2833,18 @@ export function Simulate() {
       <header className="broadcast-standings-header">
         <div>
           <h3>{grid.year} season standings</h3>
-          <p>Race and sprint points · wins and podiums count Grand Prix results</p>
         </div>
         <div className="broadcast-standings-controls">
           <div className="standings-view-toggle" role="tablist" aria-label="Standings category">
             <button type="button" role="tab" aria-selected={standingsView === 'drivers'} className={standingsView === 'drivers' ? 'active' : ''} onClick={() => setStandingsView('drivers')}>Drivers</button>
             <button type="button" role="tab" aria-selected={standingsView === 'constructors'} className={standingsView === 'constructors' ? 'active' : ''} onClick={() => setStandingsView('constructors')}>Constructors</button>
+            <button type="button" role="tab" aria-selected={standingsView === 'contention'} className={standingsView === 'contention' ? 'active' : ''} onClick={() => setStandingsView('contention')}>In contention</button>
           </div>
-          <label className="broadcast-detailed-toggle">
+          {standingsView !== 'contention' && <label className="broadcast-detailed-toggle">
             <span>Detailed</span>
             <input type="checkbox" role="switch" checked={detailedStandings} onChange={event => setDetailedStandings(event.target.checked)} />
             <span className="broadcast-toggle-track" aria-hidden="true"><i /></span>
-          </label>
+          </label>}
         </div>
       </header>
       <div className="standings-grid">
@@ -2875,7 +2877,7 @@ export function Simulate() {
             })}
           </div>
           {!seasonStandings.drivers.length && <p className="broadcast-standings-empty">No driver standings yet.</p>}
-        </section> : <section className="broadcast-standings-group" aria-labelledby="constructor-standings-title">
+        </section> : standingsView === 'constructors' ? <section className="broadcast-standings-group" aria-labelledby="constructor-standings-title">
           <h4 id="constructor-standings-title">Constructors</h4>
           <div className="broadcast-standings-list" role="list">
             {seasonStandings.teams.map(row => {
@@ -2898,6 +2900,23 @@ export function Simulate() {
             })}
           </div>
           {!seasonStandings.teams.length && <p className="broadcast-standings-empty">No constructor standings yet.</p>}
+        </section> : <section className="broadcast-contention" aria-labelledby="contention-title">
+          <header className="broadcast-contention-header"><h4 id="contention-title">In contention</h4><span>{titleContenders.length} out of {seasonStandings.drivers.length} drivers</span></header>
+          {seasonStandings.drivers.length
+            ? <div className="broadcast-contention-grid" role="list">
+              {seasonStandings.drivers.map(row => {
+                const driver = seasonDriverById.get(String(row.id));
+                const driverName = (driver?.name || row.name || '').trim();
+                const surname = driverName.split(/\s+/).pop() || '—';
+                const portrait = driver ? driverSeasonImage(driver, grid.year) : null;
+                const contender = titleContenderIds.has(String(row.id));
+                return <article className={`broadcast-contention-driver${contender ? ' is-contender' : ' is-out'}`} key={row.id} role="listitem" aria-label={`${driverName}, ${row.points} points${contender ? ', in contention' : ''}`} style={broadcastTeamStyle(row.team || {})}>
+                  <div className="broadcast-contention-portrait">{portrait ? <img src={portrait} alt="" loading="lazy" /> : <span>{driverName.charAt(0) || '—'}</span>}</div>
+                  <div className="broadcast-contention-copy"><strong>{surname}</strong><span>{row.points} points</span></div>
+                </article>;
+              })}
+            </div>
+            : <p className="broadcast-standings-empty">No driver standings yet.</p>}
         </section>}
       </div>
       <QueryStatus query={seasonResultsQuery} empty="No race results have been saved for this season yet." />
@@ -3119,36 +3138,24 @@ export function Simulate() {
                 </div>
               </div>
             </section>}
-            <label className="strategy-toggle practice-reserve-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Enable reserve drivers</span></label>
+            <label className="strategy-toggle practice-reserve-toggle"><input type="checkbox" checked={reserveDriversEnabled} onChange={event => { setReserveDriversEnabled(event.target.checked); if (!event.target.checked) setPracticeSubstitutions({}) }} /><span>Use reserve drivers</span></label>
             {reserveDriversEnabled && <section className="practice-reserve-panel">
-              <div className="practice-reserve-heading"><h4>Practice-only reserve substitutions</h4><p>Choose which team driver the assigned reserve replaces for practice sessions. Qualifying and races use the original grid.</p></div>
+              <div className="practice-reserve-heading"><h4>Reserve substitutions</h4><p>Practice only · qualifying and races keep the original lineup</p></div>
               <QueryStatus query={practiceLineups} empty="No season lineups found. Assign reserve drivers in Admin to enable substitutions." />
               {practiceLineups.data?.length > 0 && <QueryStatus query={reserveDriversQuery} empty="No assigned reserve drivers are available." />}
               {!practiceLineups.loading && !practiceLineups.error && <div className="practice-substitution-grid">{practiceSubstitutionOptions.map(({ team, lineup, reserve, targetId, reserveAlreadyEntered, drivers: teamDrivers }) => <article className="practice-substitution-card" key={team.id}>
                 <span className="practice-substitution-team">
                   <span className="practice-substitution-team-logo">{team.logo_normal && <img src={team.logo_normal} alt="" />}</span>
-                  <strong>{team.name}</strong>
+                  <span className="practice-substitution-team-copy"><strong>{team.name}</strong>
+                    <span className="practice-substitution-note">{!lineup?.reserve_driver_id ? 'No reserve assigned' : reserveDriversQuery.loading ? 'Loading reserve driver…' : !reserve ? 'Reserve details unavailable' : `Reserve: ${reserve.name}`}</span>
+                  </span>
                 </span>
-                {!lineup?.reserve_driver_id ? <span className="practice-substitution-note">No reserve assigned</span>
-                  : reserveDriversQuery.loading ? <span className="practice-substitution-note">Loading reserve driver…</span>
-                    : !reserve ? <span className="practice-substitution-note">Reserve driver details unavailable</span>
-                      : reserveAlreadyEntered ? <>
-                        <span className="practice-substitution-note">Reserve: {reserve.name}</span>
-                        <span className="practice-substitution-status">Already on grid</span>
-                      </>
-                        : <><span className="practice-substitution-note">Reserve: {reserve.name}</span><div className="practice-substitution-choices" role="radiogroup" aria-label={`${team.name} practice substitution`}>
-                          <label className={`practice-substitution-choice${targetId === '' ? ' is-selected' : ''}`}>
-                            <input type="radio" name={`practice-substitution-${team.id}`} value="" checked={targetId === ''} onChange={event => setPracticeSubstitutions(current => ({ ...current, [team.id]: event.target.value }))} />
-                            <span>No sub</span>
-                          </label>
-                          {teamDrivers.map(entry => {
-                            const driverId = String(entry.driver.id);
-                            return <label className={`practice-substitution-choice${String(targetId) === driverId ? ' is-selected' : ''}`} key={entry.driver.id}>
-                              <input type="radio" name={`practice-substitution-${team.id}`} value={driverId} checked={String(targetId) === driverId} onChange={event => setPracticeSubstitutions(current => ({ ...current, [team.id]: event.target.value }))} />
-                              <span>{entry.driver.name}</span>
-                            </label>;
-                          })}
-                        </div></>}
+                {reserveAlreadyEntered
+                  ? <span className="practice-substitution-status">Already on grid</span>
+                  : lineup?.reserve_driver_id && reserve && !reserveDriversQuery.loading && <select className="practice-substitution-select" value={targetId} aria-label={`${team.name} practice substitution`} onChange={event => setPracticeSubstitutions(current => ({ ...current, [team.id]: event.target.value }))}>
+                    <option value="">No substitution</option>
+                    {teamDrivers.map(entry => <option value={String(entry.driver.id)} key={entry.driver.id}>{entry.driver.name}</option>)}
+                  </select>}
               </article>)}</div>}
             </section>}
           </>}
